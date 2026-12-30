@@ -3,7 +3,9 @@ import './App.css';
 import type { FoodEntry } from './types/nutrition';
 import { EMPTY_NUTRIENTS, deleteFoodEntry, getEntriesByDate, saveFoodEntry } from './storage/db';
 import { calculateDailyTotals, formatNutrient, scaleNutrient } from './utils/nutritionCalc';
-import { MICRO_FIELDS } from './constants/nutrients';
+import { DEFAULT_PROFILE, calculatePersonalTargets, type UserProfile } from './utils/profileCalc';
+import { MicronutrientBars } from './components/MicronutrientBars';
+import { ProfileAndScan } from './components/ProfileAndScan';
 import { formatHeaderDate, getTodayStr, getWeekDays, shiftDate } from './utils/dateUtils';
 import { WhoopRing } from './components/WhoopRing';
 import { FoodSearchAndScan } from './components/FoodSearchAndScan';
@@ -14,13 +16,13 @@ const MEALS: FoodEntry['mealType'][] = ['Frühstück', 'Mittagessen', 'Abendesse
 export default function App() {
   const today = getTodayStr();
   const [selectedDate, setSelectedDate] = useState(today);
-  const [tab, setTab] = useState<'day' | 'add' | 'micros'>('day');
+  const [tab, setTab] = useState<'day' | 'add' | 'micros' | 'profile'>('day');
   const [entries, setEntries] = useState<FoodEntry[]>([]);
-  const [targets, setTargets] = useState(() => {
-    const saved = localStorage.getItem('nutrix_targets');
-    return saved ? JSON.parse(saved) : { kcal: 2400, protein: 160, carbs: 260, fat: 75 };
+  const [profile, setProfile] = useState<UserProfile>(() => {
+    try { const s = localStorage.getItem('nutrix_profile'); return s ? { ...DEFAULT_PROFILE, ...JSON.parse(s) } : DEFAULT_PROFILE; } catch { return DEFAULT_PROFILE; }
   });
-  const [editTargets, setEditTargets] = useState(false);
+  const handleProfileChange = (next: UserProfile) => { setProfile(next); localStorage.setItem('nutrix_profile', JSON.stringify(next)); };
+  const targets = calculatePersonalTargets(profile);
 
   const [name, setName] = useState('');
   const [mealType, setMealType] = useState<FoodEntry['mealType']>('Mittagessen');
@@ -38,12 +40,7 @@ export default function App() {
 
   useEffect(() => { loadEntries(); }, [selectedDate]);
 
-  const updateTarget = (key: 'kcal' | 'protein' | 'carbs' | 'fat', val: string) => {
-    const n = Math.max(1, Number(val) || 0);
-    const next = { ...targets, [key]: n };
-    setTargets(next);
-    localStorage.setItem('nutrix_targets', JSON.stringify(next));
-  };
+  
 
   const parseOpt = (v: string): number | null => {
     if (!v.trim()) return null;
@@ -116,16 +113,9 @@ export default function App() {
           <section className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h2 style={{ margin: 0 }}>{formatHeaderDate(selectedDate)}</h2>
-              <button type="button" className="icon-btn" onClick={() => setEditTargets(!editTargets)}>{editTargets ? 'Fertig' : 'Ziele'}</button>
+              <button type="button" className="icon-btn" onClick={() => setTab('profile')}>Ziele</button>
             </div>
-            {editTargets && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
-                <input className="input" type="number" value={targets.kcal} onChange={(e) => updateTarget('kcal', e.target.value)} placeholder="kcal Ziel" />
-                <input className="input" type="number" value={targets.protein} onChange={(e) => updateTarget('protein', e.target.value)} placeholder="Protein Ziel (g)" />
-                <input className="input" type="number" value={targets.carbs} onChange={(e) => updateTarget('carbs', e.target.value)} placeholder="Carbs Ziel (g)" />
-                <input className="input" type="number" value={targets.fat} onChange={(e) => updateTarget('fat', e.target.value)} placeholder="Fett Ziel (g)" />
-              </div>
-            )}
+            
             <div className="rings-grid">
               <WhoopRing label="Kalorien" value={totals.caloriesKcal} target={targets.kcal} unit="kcal" color="#00f59b" hasMissing={hasMissingData.caloriesKcal} />
               <WhoopRing label="Protein" value={totals.proteinG} target={targets.protein} unit="g" color="#38bdf8" hasMissing={hasMissingData.proteinG} />
@@ -196,23 +186,15 @@ export default function App() {
         </section>
       )}
 
-      {tab === 'micros' && (
-        <section className="card fade-in">
-          <h2>Mikronährstoffe · {formatHeaderDate(selectedDate)}</h2>
-          {MICRO_FIELDS.map((f) => (
-            <div key={f.key} className="micro-row">
-              <span style={{ color: '#94a3b8' }}>{f.label}</span>
-              <strong>{formatNutrient(totals[f.key], f.unit)}</strong>
-            </div>
-          ))}
-        </section>
-      )}
+      {tab === 'micros' && <MicronutrientBars selectedDate={selectedDate} totals={totals} hasMissingData={hasMissingData} microTargets={targets.micros} />}
+      {tab === 'profile' && <ProfileAndScan profile={profile} targets={targets} onChangeProfile={handleProfileChange} />}
 
       <nav className="nav-bar">
         <div className="nav-inner">
           <button type="button" className={`nav-btn ${tab === 'day' ? 'active' : ''}`} onClick={() => setTab('day')}>● Tag</button>
           <button type="button" className={`nav-btn ${tab === 'add' ? 'active' : ''}`} onClick={() => setTab('add')}>+ Eintragen</button>
           <button type="button" className={`nav-btn ${tab === 'micros' ? 'active' : ''}`} onClick={() => setTab('micros')}>≡ Nährwerte</button>
+          <button type="button" className={`nav-btn ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')}>👤 Profil</button>
         </div>
       </nav>
     </div>
