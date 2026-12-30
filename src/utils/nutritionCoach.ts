@@ -2,6 +2,9 @@ import type { FoodEntry, Nutrients } from '../types/nutrition';
 import { MICRO_FIELDS } from '../constants/nutrients';
 import { calculateDailyTotals } from './nutritionCalc';
 import type { CalculatedTargets, UserProfile } from './profileCalc';
+import { searchBaseFoods } from '../constants/baseFoods';
+import { getSavedCustomProducts } from '../storage/db';
+import { parseSmartPortion } from './portionParser';
 
 export interface DeficiencyAlert {
   key: keyof Nutrients;
@@ -76,7 +79,51 @@ export function generateCoachReply(
   const remKcal = Math.max(0, targets.kcal - (todayTotals.caloriesKcal ?? 0));
   const remP = Math.max(0, Math.round(targets.protein - (todayTotals.proteinG ?? 0)));
 
-  // Finde die 3 am stärksten fehlenden Nährstoffe heute
+  if (/nährwert|mikro|vitamin|hat denn|steckt in|gibt mir|wie viel|was hat|was bringt/i.test(q)) {
+    const cleaned = q
+      .replace(/^(?:was für|welche|was|wie viel|sag mir|zeig mir|gib mir)\s+/gi, '')
+      .replace(/(?:nährwerte|mikros|mikronährstoffe|vitamine|hat denn|gibt mir denn|steckt in|haben|hat|so)\s*/gi, ' ')
+      .trim();
+    const parsed = parseSmartPortion(cleaned);
+    const hits = [...getSavedCustomProducts(parsed.cleanQuery), ...searchBaseFoods(parsed.cleanQuery)];
+    if (hits[0]) {
+      const item = hits[0];
+      const g = parsed.grams ?? item.servingGrams ?? 100;
+      const factor = g / 100;
+      const n = item.nutrientsPer100g;
+      const kcal = Math.round((n.caloriesKcal ?? 0) * factor);
+      const p = Math.round((n.proteinG ?? 0) * factor * 10) / 10;
+      const c = Math.round((n.carbsG ?? 0) * factor * 10) / 10;
+      const f = Math.round((n.fatG ?? 0) * factor * 10) / 10;
+      const microHighlights = MICRO_FIELDS
+        .map((mf) => {
+          const val = n[mf.key];
+          if (!val || val <= 0) return null;
+          const amount = Math.round(val * factor * 10) / 10;
+          const pct = Math.round((amount / (targets.micros[mf.key] || 1)) * 100);
+          return pct >= 5 ? `• ${mf.label}: ${amount} ${mf.unit} (${pct} % deines Tagesziels)` : null;
+        })
+        .filter(Boolean)
+        .slice(0, 6);
+
+      return [
+        `${item.name} (${g} g${parsed.isEstimated ? ', geschätzt' : ''}):`,
+        `• Makros: ${kcal} kcal | ${p} g Eiweiß | ${c} g Carbs | ${f} g Fett`,
+        '',
+        microHighlights.length > 0 ? `Stärkste Mikronährstoffe:\n${microHighlights.join('\n')}` : 'Keine detaillierten Mikronährstoff-Werte hinterlegt.',
+      ].join('\n');
+    }
+  }
+
+  if (/zu hause|kühlschrank|zutaten/.test(q)) {
+    const lines = [`Mit deinen Zutaten zu Hause (offen heute: ${remKcal} kcal, ${remP} g Protein):`];
+    if (/ei/.test(q) && /hafer/.test(q)) lines.push('• Hafer-Eier-Pfannkuchen (schnell in der Pfanne, top Protein & Eisen)');
+    if (/quark|skyr/.test(q)) lines.push('• Magerquark mit Obst/Nüssen (sofort ~30 g Protein ohne Kochen)');
+    if (/käse|feta|schafskäse/.test(q)) lines.push('• Schafskäse/Gouda mit Tomate, Gurke & Vollkornbrot');
+    if (lines.length === 1) lines.push('• Magerquark, Eier, Haferflocken oder Käse + 1–2 Früchte (z. B. Kiwi/Banane)');
+    return lines.join('\n');
+  }
+
   const missingToday = MICRO_FIELDS
     .map((f) => {
       const val = todayTotals[f.key] ?? 0;
@@ -87,16 +134,6 @@ export function generateCoachReply(
     .sort((a, b) => a.pct - b.pct);
 
   const lines: string[] = [];
-
-  if (/zu hause|kühlschrank|zutaten/.test(q)) {
-    lines.push(`Mit deinen Zutaten zu Hause (offen heute: ${remKcal} kcal, ${remP} g Protein):`);
-    if (/ei/.test(q) && /hafer/.test(q)) lines.push('• Hafer-Eier-Pfannkuchen (schnell in der Pfanne, top Protein & Eisen)');
-    if (/quark|skyr/.test(q)) lines.push('• Magerquark mit Obst/Nüssen (sofort ~30 g Protein ohne Kochen)');
-    if (/käse|feta|schafskäse/.test(q)) lines.push('• Schafskäse/Gouda mit Tomate, Gurke & Vollkornbrot');
-    if (lines.length === 1) lines.push('• Magerquark, Eier, Haferflocken oder Käse + 1–2 Früchte (z. B. Kiwi/Banane)');
-    return lines.join('\n');
-  }
-
   lines.push(`Für deine fehlenden Werte heute (${remKcal} kcal & ${remP} g Protein offen) empfehle ich dir${noCook ? ' ohne Kochen' : ''}:`);
 
   const topGaps = missingToday.slice(0, 3);
