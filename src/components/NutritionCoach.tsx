@@ -44,6 +44,7 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
   }, [selectedDate, targets]);
 
     const [, setBusyImg] = useState(false);
+  const [pending, setPending] = useState<FoodEntry | null>(null);
   const onImg = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -67,6 +68,12 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
     setBusyImg(false);
   };
 
+  const confirmPending = async () => {
+    if (!pending) return;
+    await onQuickLog(pending);
+    setMessages((p) => [...p, { role: "coach", text: "Gespeichert: " + pending.grams + " g " + pending.name }]);
+    setPending(null);
+  };
   const ask = async (q: string) => {
     if (/bankdrück|kniebeug|kreuzheb|klimmzug|seitheb|übung|technik/i.test(q)) { setMessages((p) => [...p, { role: "user", text: q }, { role: "coach", text: "Technik-Check: Schulterblätter stabil, Rumpf fest anspannen, 2–3 Sek. kontrolliert ablassen, 3–4 Sätze × 6–12 Wdh. (2 Min. Pause)." }]); setInput(""); return; }
     const clean = q.trim();
@@ -184,6 +191,15 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
         ))}
       </article>
 
+      {pending && (
+        <p style={{ margin: "0 0 10px", padding: 10, borderRadius: 14, background: "rgba(163,255,18,0.14)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <strong style={{ fontSize: 12 }}>{pending.grams} g {pending.name}</strong>
+          <span style={{ display: "flex", gap: 6 }}>
+            <button type="button" className="icon-btn" style={{ background: "#a3ff12", color: "#05070a" }} onClick={confirmPending}>Eintragen</button>
+            <button type="button" className="del-btn" onClick={() => setPending(null)}>✕</button>
+          </span>
+        </p>
+      )}
       <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: 'flex', gap: 6 }}>
         <label className="icon-btn" style={{ cursor: "pointer" }}><ImagePlus size={16} /><input type="file" accept="image/*,video/*" onChange={onImg} style={{ display: "none" }} /></label>
         <button type="button" className="icon-btn" onClick={startVoice} style={{ borderColor: listening ? '#ef4444' : '#00f59b', color: listening ? '#ef4444' : '#00f59b' }}>
