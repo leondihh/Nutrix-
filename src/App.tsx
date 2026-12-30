@@ -51,6 +51,16 @@ export default function App() {
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
 
+    const copyYesterday = async () => {
+    const yesterday = shiftDate(selectedDate, -1);
+    const prevEntries = await getEntriesByDate(yesterday);
+    if (prevEntries.length === 0) return;
+    for (const item of prevEntries) {
+      await saveFoodEntry({ ...item, id: crypto.randomUUID(), date: selectedDate, createdAt: Date.now() });
+    }
+    await loadEntries();
+  };
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     const g = Number(grams.replace(',', '.'));
@@ -120,16 +130,19 @@ export default function App() {
             </div>
             
             <div className="rings-grid">
-              <WhoopRing label="Kalorien" value={totals.caloriesKcal} target={targets.kcal} unit="kcal" color="#00f59b" hasMissing={hasMissingData.caloriesKcal} />
+              <WhoopRing label="Kalorien" value={totals.caloriesKcal} target={targets.kcal} unit="kcal" color="#a3ff12" hasMissing={hasMissingData.caloriesKcal} />
               <WhoopRing label="Protein" value={totals.proteinG} target={targets.protein} unit="g" color="#38bdf8" hasMissing={hasMissingData.proteinG} />
-              <WhoopRing label="Kohlenhydrate" value={totals.carbsG} target={targets.carbs} unit="g" color="#facc15" hasMissing={hasMissingData.carbsG} />
-              <WhoopRing label="Fett" value={totals.fatG} target={targets.fat} unit="g" color="#f472b6" hasMissing={hasMissingData.fatG} />
+              <WhoopRing label="Kohlenhydrate" value={totals.carbsG} target={targets.carbs} unit="g" color="#fb923c" hasMissing={hasMissingData.carbsG} />
+              <WhoopRing label="Fett" value={totals.fatG} target={targets.fat} unit="g" color="#f43f5e" hasMissing={hasMissingData.fatG} />
             </div>
             <p style={{ fontSize: 11, color: '#64748b', marginTop: 10, marginBottom: 0 }}>* Nicht verfügbare Werte werden nie als 0 erfunden.</p>
           </section>
 
           <section className="card">
-            <h2>Mahlzeiten ({entries.length})</h2>
+            <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <h2 style={{ margin: 0 }}>Mahlzeiten ({entries.length})</h2>
+              <button type="button" className="icon-btn" style={{ fontSize: 11, borderColor: "#a3ff12", color: "#a3ff12" }} onClick={copyYesterday}>Vortag kopieren</button>
+            </header>
             {entries.length === 0 && <p style={{ color: '#64748b', fontSize: 14 }}>Keine Einträge für diesen Tag.</p>}
             {MEALS.map((meal) => {
               const mealItems = entries.filter((e) => e.mealType === meal);

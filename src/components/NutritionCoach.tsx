@@ -1,3 +1,6 @@
+import Tesseract from "tesseract.js";
+import { ImagePlus } from "lucide-react";
+import { EMPTY_NUTRIENTS } from "../storage/db";
 import { useEffect, useState } from 'react';
 import { Bell, Mic, Send, Sparkles } from 'lucide-react';
 import type { FoodEntry, Nutrients } from '../types/nutrition';
@@ -40,7 +43,32 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
     void loadWeek();
   }, [selectedDate, targets]);
 
+    const [, setBusyImg] = useState(false);
+  const onImg = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.type.startsWith("video/")) {
+      setMessages((p) => [...p, { role: "user", text: "Trainingsvideo gesendet" }, { role: "coach", text: "Video im Check! Achte auf 2–3 Sek. kontrolliertes Ablassen, feste Rumpfspannung & vollen Bewegungsradius. Nenn mir die Übung für exakte Setup-Cues!" }]);
+      return;
+    }
+    setBusyImg(true);
+    try {
+      const { data } = await Tesseract.recognize(file, "deu+eng");
+      const txt = data.text.replace(/\s+/g, " ");
+      const kcal = Number((txt.match(/(\d{2,4})\s*kcal/i) || [])[1] || 0);
+      const prot = Number(((txt.match(/(?:protein|eiweiß)[^\d]{0,12}(\d{1,3}(?:[.,]\d)?)/i) || [])[1] || "0").replace(",", ".")) || null;
+      if (kcal > 0) {
+        setPending({ id: crypto.randomUUID(), date: selectedDate, mealType: "Mittagessen", name: "Screenshot-Eintrag", grams: 100, isEstimatedPortion: true, source: "manual", nutrientsPer100g: { ...EMPTY_NUTRIENTS, caloriesKcal: kcal, proteinG: prot }, createdAt: Date.now() });
+        setMessages((p) => [...p, { role: "user", text: "Screenshot gesendet" }, { role: "coach", text: "Aus Screenshot erkannt: " + kcal + " kcal" + (prot ? " · " + prot + " g Protein" : "") + ". Unten bestätigen:" }]);
+      } else {
+        setMessages((p) => [...p, { role: "user", text: "Foto gesendet" }, { role: "coach", text: "Keine Nährwerte im Bild – schreib mir den Übungsnamen (z. B. Bankdrücken, Kniebeugen, Klimmzüge) für Technik-Tipps!" }]);
+      }
+    } catch { setMessages((p) => [...p, { role: "coach", text: "Bild nicht lesbar." }]); }
+    setBusyImg(false);
+  };
+
   const ask = async (q: string) => {
+    if (/bankdrück|kniebeug|kreuzheb|klimmzug|seitheb|übung|technik/i.test(q)) { setMessages((p) => [...p, { role: "user", text: q }, { role: "coach", text: "Technik-Check: Schulterblätter stabil, Rumpf fest anspannen, 2–3 Sek. kontrolliert ablassen, 3–4 Sätze × 6–12 Wdh. (2 Min. Pause)." }]); setInput(""); return; }
     const clean = q.trim();
     if (!clean) return;
     if (/ich esse|gegessen|trag|eintragen|füge|hinzu|nehm|snacke/i.test(clean)) {
@@ -157,6 +185,7 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
       </article>
 
       <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: 'flex', gap: 6 }}>
+        <label className="icon-btn" style={{ cursor: "pointer" }}><ImagePlus size={16} /><input type="file" accept="image/*,video/*" onChange={onImg} style={{ display: "none" }} /></label>
         <button type="button" className="icon-btn" onClick={startVoice} style={{ borderColor: listening ? '#ef4444' : '#00f59b', color: listening ? '#ef4444' : '#00f59b' }}>
           <Mic size={16} />
         </button>

@@ -9,11 +9,12 @@ interface Props {
   microTargets: Record<keyof Nutrients, number>;
 }
 
-function getBarColor(pct: number): string {
-  if (pct >= 80) return '#00f59b'; // sattes WHOOP-Grün
-  if (pct >= 45) return '#84cc16'; // Limetten-Grün
-  if (pct >= 20) return '#facc15'; // Gelb
-  return '#38bdf8'; // Start-Blau
+function getBarColor(pct: number, key?: string): string {
+  const isVit = key?.startsWith("vitamin");
+  if (pct >= 80) return isVit ? "#a855f7" : "#14b8a6";
+  if (pct >= 45) return isVit ? "#c084fc" : "#2dd4bf";
+  if (pct >= 20) return "#fb923c";
+  return "#f43f5e";
 }
 
 export function MicronutrientBars({ selectedDate, totals, hasMissingData, microTargets }: Props) {
@@ -45,7 +46,7 @@ export function MicronutrientBars({ selectedDate, totals, hasMissingData, microT
           const target = microTargets[f.key] || 100;
           const pct = val === null ? 0 : Math.min(100, Math.round((val / target) * 100));
           const remaining = val === null ? target : Math.max(0, Math.round((target - val) * 100) / 100);
-          const color = getBarColor(pct);
+          const color = getBarColor(pct, f.key);
 
           return (
             <div key={f.key} style={{ background: '#080a0d', border: '1px solid #1e242d', borderRadius: 12, padding: 10 }}>

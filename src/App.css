@@ -1,20 +1,28 @@
 :root {
-  --bg: #030406;
-  --card: rgba(13, 17, 23, 0.85);
-  --card-solid: #0d1117;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-glow: rgba(0, 245, 155, 0.35);
+  --bg: #07090e;
+  --glass: rgba(17, 21, 32, 0.72);
+  --glass-strong: rgba(15, 19, 29, 0.88);
+  --border: rgba(255, 255, 255, 0.10);
   --text: #f8fafc;
-  --muted: #8b949e;
-  --accent: #00f59b;
-  --cyan: #06b6d4;
+  --muted: #94a3b8;
+  --lime: #a3ff12;
+  --blue: #38bdf8;
+  --orange: #fb923c;
+  --pink: #f43f5e;
+  --purple: #a855f7;
+  --teal: #14b8a6;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
   margin: 0;
-  background: radial-gradient(circle at 50% -10%, #0b1922 0%, #030406 55%);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(163, 255, 18, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 88% 22%, rgba(244, 63, 94, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 20% 78%, rgba(56, 189, 248, 0.13) 0%, transparent 46%),
+    radial-gradient(circle at 85% 88%, rgba(168, 85, 247, 0.14) 0%, transparent 44%);
   background-attachment: fixed;
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
@@ -26,64 +34,48 @@ body {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: 16px 16px 104px;
+  padding: 18px 16px 108px;
 }
 
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.header-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+.header { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+.header-top { display: flex; justify-content: space-between; align-items: center; }
 
 .logo {
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 900;
   letter-spacing: 0.14em;
-  background: linear-gradient(135deg, #ffffff 20%, #00f59b 100%);
+  background: linear-gradient(120deg, #ffffff 10%, var(--lime) 55%, var(--pink) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   margin: 0;
 }
 
-.date-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
+.date-controls { display: flex; align-items: center; gap: 6px; }
 
 .icon-btn {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
   border: 1px solid var(--border);
   color: var(--text);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 7px 11px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
 }
 
-.icon-btn:active {
-  transform: scale(0.96);
-  border-color: var(--border-glow);
-}
+.icon-btn:active { transform: scale(0.96); border-color: var(--lime); }
 
 .date-pill {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border);
   color: var(--text);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 6px 10px;
   font-size: 13px;
   font-weight: 600;
@@ -93,16 +85,17 @@ body {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 6px;
-  background: rgba(255, 255, 255, 0.02);
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 20px;
   padding: 6px;
 }
 
 .day-btn {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 8px 0;
   color: var(--muted);
   display: flex;
@@ -113,61 +106,79 @@ body {
   transition: all 0.2s ease;
 }
 
-.day-btn.today { color: var(--accent); }
+.day-btn.today { color: var(--lime); }
 
 .day-btn.active {
-  background: linear-gradient(180deg, rgba(0, 245, 155, 0.16) 0%, rgba(0, 245, 155, 0.04) 100%);
-  border-color: var(--border-glow);
+  background: linear-gradient(145deg, rgba(163, 255, 18, 0.22) 0%, rgba(244, 63, 94, 0.14) 100%);
+  border-color: rgba(163, 255, 18, 0.45);
   color: #ffffff;
-  box-shadow: 0 4px 16px rgba(0, 245, 155, 0.12);
+  box-shadow: 0 6px 18px rgba(163, 255, 18, 0.16);
 }
 
 .card {
-  background: var(--card);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: var(--glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: 26px;
   padding: 18px;
   margin-bottom: 16px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .card h2 {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--muted);
   margin: 0 0 14px;
 }
 
-.rings-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
+.rings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 .ring-box {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 18px;
-  padding: 14px 8px;
+  position: relative;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 22px;
+  padding: 14px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.macro-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+.ring-wrap {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
 }
 
+.ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.ring-title { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+.ring-val { font-size: 16px; font-weight: 800; color: #ffffff; margin: 2px 0; line-height: 1.1; }
+.ring-sub { font-size: 10px; color: var(--muted); }
+
+.macro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
 .macro-box {
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -178,57 +189,57 @@ body {
 .macro-val { font-size: 17px; font-weight: 800; color: var(--text); }
 
 .meal-group { margin-top: 14px; }
-.meal-title { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.meal-title { font-size: 11px; font-weight: 800; color: var(--lime); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
 
 .entry-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
   padding: 11px 12px;
   margin-bottom: 8px;
 }
 
 .gram-input {
   width: 68px;
-  background: #06080c;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
+  background: rgba(7, 9, 14, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
   color: var(--text);
   padding: 6px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-align: right;
 }
 
 .del-btn {
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  color: #f87171;
-  border-radius: 10px;
+  background: rgba(244, 63, 94, 0.16);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  color: #fb7185;
+  border-radius: 12px;
   padding: 6px 9px;
   cursor: pointer;
 }
 
 .badge {
   font-size: 10px;
-  background: rgba(0, 245, 155, 0.12);
-  color: var(--accent);
-  border: 1px solid rgba(0, 245, 155, 0.25);
-  padding: 2px 7px;
+  background: rgba(163, 255, 18, 0.14);
+  color: var(--lime);
+  border: 1px solid rgba(163, 255, 18, 0.3);
+  padding: 2px 8px;
   border-radius: 999px;
   margin-left: 6px;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .input {
   width: 100%;
-  background: #06080c;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
+  background: rgba(7, 9, 14, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
   padding: 11px 12px;
   color: var(--text);
   font-size: 14px;
@@ -236,46 +247,39 @@ body {
 
 .input:focus {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(0, 245, 155, 0.12);
+  border-color: var(--lime);
+  box-shadow: 0 0 0 3px rgba(163, 255, 18, 0.16);
 }
 
 .primary-btn {
   width: 100%;
-  background: linear-gradient(135deg, #00f59b 0%, #06b6d4 100%);
-  color: #020608;
+  background: linear-gradient(135deg, var(--lime) 0%, #22d3ee 55%, var(--pink) 100%);
+  color: #05070a;
   border: none;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 13px;
   font-size: 14px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.03em;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(0, 245, 155, 0.25);
+  box-shadow: 0 8px 24px rgba(163, 255, 18, 0.25);
 }
 
-.nav-bar {
-  position: fixed;
-  bottom: 14px;
-  left: 14px;
-  right: 14px;
-  z-index: 40;
-  pointer-events: none;
-}
+.nav-bar { position: fixed; bottom: 14px; left: 14px; right: 14px; z-index: 40; pointer-events: none; }
 
 .nav-inner {
   max-width: 452px;
   margin: 0 auto;
-  background: rgba(13, 17, 23, 0.88);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 22px;
+  background: var(--glass-strong);
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 26px;
   padding: 6px;
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   gap: 4px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
   pointer-events: auto;
 }
 
@@ -283,8 +287,8 @@ body {
   background: transparent;
   border: 1px solid transparent;
   color: var(--muted);
-  padding: 8px 4px;
-  border-radius: 16px;
+  padding: 8px 2px;
+  border-radius: 18px;
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -299,20 +303,10 @@ body {
 }
 
 .nav-btn.active {
-  background: rgba(0, 245, 155, 0.14);
-  border-color: rgba(0, 245, 155, 0.3);
-  color: var(--accent);
+  background: linear-gradient(145deg, rgba(163, 255, 18, 0.2) 0%, rgba(244, 63, 94, 0.14) 100%);
+  border-color: rgba(163, 255, 18, 0.35);
+  color: var(--lime);
 }
 
-.fade-in { animation: fadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-
-/* Fix für Ringe & edles Carbon-OLED-Branding */
-body { background: #040507 !important; }
-.card { background: #0b0e13 !important; border: 1px solid rgba(255, 255, 255, 0.07) !important; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65) !important; }
-.ring-box { position: relative !important; background: #07090d !important; border: 1px solid rgba(255, 255, 255, 0.05) !important; padding: 14px 6px !important; }
-.ring-wrap { position: relative !important; width: 118px !important; height: 118px !important; display: flex !important; align-items: center !important; justify-content: center !important; margin: 0 auto !important; }
-.ring-center { position: absolute !important; inset: 0 !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; text-align: center !important; pointer-events: none !important; }
-.ring-title { font-size: 10px !important; text-transform: uppercase !important; letter-spacing: 0.08em !important; color: #8b949e !important; font-weight: 700 !important; }
-.ring-val { font-size: 16px !important; font-weight: 800 !important; color: #f8fafc !important; margin: 2px 0 !important; line-height: 1.1 !important; }
-.ring-sub { font-size: 10px !important; color: #64748b !important; }
+.fade-in { animation: fadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
