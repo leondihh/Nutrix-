@@ -6,8 +6,8 @@ export interface UserProfile {
   heightCm: number;
   weightKg: number;
   activityLevel: 1.2 | 1.375 | 1.55 | 1.725 | 1.9;
-  goal: 'cut' | 'maintain' | 'bulk';
-  // Optionale Fitness First / InBody-Scan Werte
+  goal: 'cut' | 'recomp' | 'maintain' | 'bulk';
+  customKcalOffset?: number;
   inbodyBmrKcal?: number;
   inbodyMaintenanceKcal?: number;
   bodyFatPercent?: number;
@@ -21,11 +21,12 @@ export const DEFAULT_PROFILE: UserProfile = {
   heightCm: 180,
   weightKg: 80,
   activityLevel: 1.55,
-  goal: 'maintain',
+  goal: 'recomp',
 };
 
 export interface CalculatedTargets {
   kcal: number;
+  maintenanceKcal: number;
   protein: number;
   carbs: number;
   fat: number;
@@ -33,7 +34,6 @@ export interface CalculatedTargets {
 }
 
 export function calculatePersonalTargets(p: UserProfile): CalculatedTargets {
-  // 1. Grundumsatz (BMR): Priorität InBody-Scan -> Katch-McArdle (falls KFA bekannt) -> Mifflin-St. Jeor
   let bmr: number;
   if (p.inbodyBmrKcal && p.inbodyBmrKcal > 800) {
     bmr = p.inbodyBmrKcal;
@@ -44,31 +44,36 @@ export function calculatePersonalTargets(p: UserProfile): CalculatedTargets {
     bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * p.age + (p.sex === 'male' ? 5 : -161);
   }
 
-  // 2. Kalorienerhalt (TDEE)
-  const maintenance = p.inbodyMaintenanceKcal && p.inbodyMaintenanceKcal > 1000
-    ? p.inbodyMaintenanceKcal
-    : bmr * p.activityLevel;
+  const maintenance = Math.round(
+    p.inbodyMaintenanceKcal && p.inbodyMaintenanceKcal > 1000
+      ? p.inbodyMaintenanceKcal
+      : bmr * p.activityLevel
+  );
 
-  // 3. Ziel-Kalorien
   let kcal = maintenance;
-  if (p.goal === 'cut') kcal = maintenance - 400;
-  if (p.goal === 'bulk') kcal = maintenance + 300;
+  if (p.customKcalOffset !== undefined && Number.isFinite(p.customKcalOffset)) {
+    kcal = maintenance + p.customKcalOffset;
+  } else if (p.goal === 'cut') {
+    kcal = maintenance - 450;
+  } else if (p.goal === 'recomp') {
+    kcal = maintenance - 200;
+  } else if (p.goal === 'bulk') {
+    kcal = maintenance + 300;
+  }
   kcal = Math.max(1200, Math.round(kcal));
 
-  // 4. Personalisierte Makros
-  const proteinPerKg = p.goal === 'cut' ? 2.1 : p.goal === 'bulk' ? 1.9 : 1.8;
+  const proteinPerKg = p.goal === 'recomp' ? 2.3 : p.goal === 'cut' ? 2.1 : p.goal === 'bulk' ? 1.9 : 1.8;
   const protein = Math.round(p.weightKg * proteinPerKg);
-  const fat = Math.round(p.weightKg * 0.9);
+  const fat = Math.round(p.weightKg * (p.goal === 'recomp' ? 0.85 : 0.9));
   const remainingKcal = Math.max(0, kcal - protein * 4 - fat * 9);
   const carbs = Math.round(remainingKcal / 4);
 
-  // 5. Personalisierte Richtwerte für alle 27 weiteren Nährstoffe (D-A-CH / EFSA Orientierung)
   const isMale = p.sex === 'male';
   const micros: Record<keyof Nutrients, number> = {
     caloriesKcal: kcal,
     proteinG: protein,
     carbsG: carbs,
-    sugarG: Math.round((kcal * 0.1) / 4), // max ~10% der Energie
+    sugarG: Math.round((kcal * 0.1) / 4),
     fiberG: Math.max(30, Math.round((kcal / 1000) * 14)),
     fatG: fat,
     saturatedFatG: Math.round((kcal * 0.1) / 9),
@@ -98,5 +103,5 @@ export function calculatePersonalTargets(p: UserProfile): CalculatedTargets {
     vitaminKUg: isMale ? 70 : 60,
   };
 
-  return { kcal, protein, carbs, fat, micros };
+  return { kcal, maintenanceKcal: maintenance, protein, carbs, fat, micros };
 }

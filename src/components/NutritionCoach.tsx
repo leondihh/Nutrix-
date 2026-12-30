@@ -1,0 +1,141 @@
+import { useEffect, useState } from 'react';
+import { Bell, Mic, Send, Sparkles } from 'lucide-react';
+import type { FoodEntry, Nutrients } from '../types/nutrition';
+import { getEntriesByDate } from '../storage/db';
+import { shiftDate } from '../utils/dateUtils';
+import type { CalculatedTargets, UserProfile } from '../utils/profileCalc';
+import { analyzeSevenDayDeficiencies, generateCoachReply, type DeficiencyAlert } from '../utils/nutritionCoach';
+
+interface Props {
+  selectedDate: string;
+  todayTotals: Nutrients;
+  targets: CalculatedTargets;
+  profile: UserProfile;
+}
+
+export function NutritionCoach({ selectedDate, todayTotals, targets, profile }: Props) {
+  const [messages, setMessages] = useState<{ role: 'coach' | 'user'; text: string }[]>([
+    {
+      role: 'coach',
+      text: 'Ich bin dein NUTRIX-Coach. Ich kenne deine aktuellen Makros, deine 27 Mikronährstoffe und deine letzten 7 Tage. Frag mich, was dir fehlt oder was du aus deinen Zutaten zu Hause kochen kannst!',
+    },
+  ]);
+  const [input, setInput] = useState('');
+  const [listening, setListening] = useState(false);
+  const [weeklyAlerts, setWeeklyAlerts] = useState<DeficiencyAlert[]>([]);
+  const [notifStatus, setNotifStatus] = useState('');
+
+  useEffect(() => {
+    const loadWeek = async () => {
+      const days: FoodEntry[][] = [];
+      for (let i = 0; i < 7; i++) {
+        days.push(await getEntriesByDate(shiftDate(selectedDate, -i)));
+      }
+      setWeeklyAlerts(analyzeSevenDayDeficiencies(days, targets));
+    };
+    void loadWeek();
+  }, [selectedDate, targets]);
+
+  const ask = (q: string) => {
+    const clean = q.trim();
+    if (!clean) return;
+    const reply = generateCoachReply(clean, todayTotals, targets, profile, weeklyAlerts);
+    setMessages((prev) => [...prev, { role: 'user', text: clean }, { role: 'coach', text: reply }]);
+    setInput('');
+  };
+
+  const startVoice = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { setNotifStatus('Spracheingabe hier nicht verfügbar.'); return; }
+    const rec = new SR();
+    rec.lang = 'de-DE';
+    setListening(true);
+    rec.onresult = (ev: any) => { const s = ev.results[0][0].transcript; ask(s); };
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    rec.start();
+  };
+
+  const enableLockscreenAlerts = async () => {
+    if (!('Notification' in window)) {
+      setNotifStatus('Benachrichtigungen werden hier nicht unterstützt.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      setNotifStatus('Bitte Benachrichtigungen für NUTRIX in den Browser-/App-Einstellungen erlauben.');
+      return;
+    }
+    const top = weeklyAlerts[0];
+    const body = top
+      ? `7-Tage-Check: ${top.label} liegt im Schnitt bei nur ${top.avgPct} %. Tipp: ${top.tip}`
+      : 'Deine 7-Tage-Mikronährstoff-Bilanz sieht aktuell stark aus!';
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification('NUTRIX Nährstoff-Check', { body, icon: '/icon-192.png', badge: '/icon-192.png' });
+    } else {
+      new Notification('NUTRIX Nährstoff-Check', { body });
+    }
+    setNotifStatus('Sperrbildschirm-Check aktiv & Test-Hinweis gesendet!');
+  };
+
+  return (
+    <section className="card fade-in">
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <Sparkles size={15} color="#00f59b" /> NUTRIX AI-Coach
+        </h2>
+        <button type="button" className="icon-btn" onClick={enableLockscreenAlerts} style={{ borderColor: '#00f59b', color: '#00f59b', fontSize: 11 }}>
+          <Bell size={13} /> Sperrbildschirm-Alert
+        </button>
+      </header>
+
+      {notifStatus && <p style={{ fontSize: 12, color: '#38bdf8', margin: '0 0 10px' }}>{notifStatus}</p>}
+
+      {weeklyAlerts.length > 0 && (
+        <article style={{ background: 'rgba(250, 204, 21, 0.08)', border: '1px solid rgba(250, 204, 21, 0.25)', borderRadius: 14, padding: 10, marginBottom: 12 }}>
+          <strong style={{ fontSize: 12, color: '#facc15', display: 'block', marginBottom: 4 }}>7-Tage-Hinweis (regelmäßig zu wenig):</strong>
+          <span style={{ fontSize: 12, color: '#e2e8f0' }}>
+            {weeklyAlerts.slice(0, 3).map((a) => `${a.label} (Ø ${a.avgPct} %)`).join(' · ')}
+          </span>
+        </article>
+      )}
+
+      <p style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '0 0 12px' }}>
+        <button type="button" className="icon-btn" style={{ fontSize: 11 }} onClick={() => ask('Was fehlt mir seit Tagen?')}>Was fehlt mir seit Tagen?</button>
+        <button type="button" className="icon-btn" style={{ fontSize: 11 }} onClick={() => ask('Wie erreiche ich meinen KFA & Muskelaufbau-Plan?')}>KFA & Muskel-Plan</button>
+        <button type="button" className="icon-btn" style={{ fontSize: 11 }} onClick={() => ask('Was soll ich heute Abend noch essen?')}>Abendessen-Idee</button>
+      </p>
+
+      <article style={{ display: 'grid', gap: 8, maxHeight: 280, overflowY: 'auto', marginBottom: 12 }}>
+        {messages.map((m, i) => (
+          <p
+            key={i}
+            style={{
+              margin: 0,
+              padding: 11,
+              borderRadius: 14,
+              fontSize: 13,
+              lineHeight: 1.45,
+              whiteSpace: 'pre-line',
+              background: m.role === 'coach' ? 'rgba(255,255,255,0.04)' : 'rgba(0, 245, 155, 0.14)',
+              border: m.role === 'coach' ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(0, 245, 155, 0.3)',
+            }}
+          >
+            {m.text}
+          </p>
+        ))}
+      </article>
+
+      <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: 'flex', gap: 6 }}>
+        <button type="button" className="icon-btn" onClick={startVoice} style={{ borderColor: listening ? '#ef4444' : '#00f59b', color: listening ? '#ef4444' : '#00f59b' }}>
+          <Mic size={16} />
+        </button>
+        <input className="input" placeholder="Frag den Coach oder nenn Zutaten..." value={input} onChange={(e) => setInput(e.target.value)} />
+        <button type="submit" className="icon-btn" style={{ borderColor: '#00f59b', color: '#00f59b' }}>
+          <Send size={16} />
+        </button>
+      </form>
+    </section>
+  );
+}

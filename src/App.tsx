@@ -1,3 +1,5 @@
+import { Activity, PlusCircle, SlidersHorizontal, Sparkles, User } from "lucide-react";
+import { NutritionCoach } from "./components/NutritionCoach";
 import { useEffect, useState } from 'react';
 import './App.css';
 import type { FoodEntry } from './types/nutrition';
@@ -16,7 +18,7 @@ const MEALS: FoodEntry['mealType'][] = ['Frühstück', 'Mittagessen', 'Abendesse
 export default function App() {
   const today = getTodayStr();
   const [selectedDate, setSelectedDate] = useState(today);
-  const [tab, setTab] = useState<'day' | 'add' | 'micros' | 'profile'>('day');
+  const [tab, setTab] = useState<'day' | 'add' | 'micros' | 'coach' | 'profile'>('day');
   const [entries, setEntries] = useState<FoodEntry[]>([]);
   const [profile, setProfile] = useState<UserProfile>(() => {
     try { const s = localStorage.getItem('nutrix_profile'); return s ? { ...DEFAULT_PROFILE, ...JSON.parse(s) } : DEFAULT_PROFILE; } catch { return DEFAULT_PROFILE; }
@@ -187,14 +189,16 @@ export default function App() {
       )}
 
       {tab === 'micros' && <MicronutrientBars selectedDate={selectedDate} totals={totals} hasMissingData={hasMissingData} microTargets={targets.micros} />}
+      {tab === 'coach' && <NutritionCoach selectedDate={selectedDate} todayTotals={totals} targets={targets} profile={profile} />}
       {tab === 'profile' && <ProfileAndScan profile={profile} targets={targets} onChangeProfile={handleProfileChange} />}
 
       <nav className="nav-bar">
         <div className="nav-inner">
-          <button type="button" className={`nav-btn ${tab === 'day' ? 'active' : ''}`} onClick={() => setTab('day')}>● Tag</button>
-          <button type="button" className={`nav-btn ${tab === 'add' ? 'active' : ''}`} onClick={() => setTab('add')}>+ Eintragen</button>
-          <button type="button" className={`nav-btn ${tab === 'micros' ? 'active' : ''}`} onClick={() => setTab('micros')}>≡ Nährwerte</button>
-          <button type="button" className={`nav-btn ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')}>👤 Profil</button>
+          <button type="button" className={`nav-btn ${tab === 'day' ? 'active' : ''}`} onClick={() => setTab('day')}><Activity size={17} strokeWidth={2.2} /><span>Tag</span></button>
+          <button type="button" className={`nav-btn ${tab === 'add' ? 'active' : ''}`} onClick={() => setTab('add')}><PlusCircle size={17} strokeWidth={2.2} /><span>Neu</span></button>
+          <button type="button" className={`nav-btn ${tab === 'micros' ? 'active' : ''}`} onClick={() => setTab('micros')}><SlidersHorizontal size={17} strokeWidth={2.2} /><span>Werte</span></button>
+          <button type="button" className={`nav-btn ${tab === 'coach' ? 'active' : ''}`} onClick={() => setTab('coach')}><Sparkles size={17} strokeWidth={2.2} /><span>Coach</span></button>
+          <button type="button" className={`nav-btn ${tab === 'profile' ? 'active' : ''}`} onClick={() => setTab('profile')}><User size={17} strokeWidth={2.2} /><span>Profil</span></button>
         </div>
       </nav>
     </div>

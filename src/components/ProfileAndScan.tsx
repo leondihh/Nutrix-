@@ -92,7 +92,8 @@ export function ProfileAndScan({ profile, targets, onChangeProfile }: Props) {
         <div>
           <label style={{ fontSize: 11, color: '#94a3b8' }}>Aktuelles Ziel</label>
           <select className="input" value={profile.goal} onChange={(e) => update('goal', e.target.value as UserProfile['goal'])}>
-            <option value="cut">Fettabbau / Definition (-400 kcal)</option>
+            <option value="recomp">Body Recomp (KFA runter + Muskelaufbau)</option>
+            <option value="cut">Fettabbau / Definition (-450 kcal)</option>
             <option value="maintain">Gewicht & Form halten (Erhalt)</option>
             <option value="bulk">Muskelaufbau (+300 kcal)</option>
           </select>

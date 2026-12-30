@@ -1,3 +1,4 @@
+import Tesseract from "tesseract.js";
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import type { FoodEntry } from '../types/nutrition';
@@ -18,6 +19,19 @@ export function FoodSearchAndScan({ selectedDate, mealType, onSaveEntry }: Props
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [scanning, setScanning] = useState(false);
+  const scanOcr = async (file?: File) => {
+    if (!file) return;
+    setStatusMsg("Lese Nährwerttabelle aus...");
+    try {
+      const { data } = await Tesseract.recognize(file, "deu+eng");
+      const txt = data.text.replace(/\s+/g, " ");
+      const kcal = (txt.match(/(?:energie|brennwert|energy)[^\d]{0,30}(\d{2,4})\s*kcal/i) || txt.match(/(\d{2,4})\s*kcal/i))?.[1];
+      const fat = txt.match(/(?:fett|fat)[^\d]{0,18}(\d{1,2}(?:[.,]\d)?)/i)?.[1]?.replace(",", ".");
+      const carb = txt.match(/(?:kohlenhydrate|carbohydrates)[^\d]{0,18}(\d{1,2}(?:[.,]\d)?)/i)?.[1]?.replace(",", ".");
+      const prot = txt.match(/(?:eiweiß|protein)[^\d]{0,18}(\d{1,2}(?:[.,]\d)?)/i)?.[1]?.replace(",", ".");
+      setStatusMsg("Ausgelesen: " + (kcal || "?") + " kcal | " + (prot || "?") + "g E | " + (carb || "?") + "g KH | " + (fat || "?") + "g Fett");
+    } catch { setStatusMsg("Tabelle nicht lesbar."); }
+  };
   const [amountMap, setAmountMap] = useState<Record<string, string>>({});
   const [unitMap, setUnitMap] = useState<Record<string, 'g' | 'serving'>>({});
   const scannerRef = useRef<Html5Qrcode | null>(null);
@@ -147,7 +161,7 @@ export function FoodSearchAndScan({ selectedDate, mealType, onSaveEntry }: Props
       {scanning && <div id="nutrix-qr-reader" style={{ width: '100%', borderRadius: 12, overflow: 'hidden', marginBottom: 10 }} />}
 
       <form onSubmit={handleSearch} style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
-        <input className="input" placeholder="Produktname oder Barcode suchen..." value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input className="input" onPaste={(e) => scanOcr(e.clipboardData.files[0])} placeholder="Produktname oder Barcode suchen..." value={query} onChange={(e) => setQuery(e.target.value)} />
         <button type="submit" className="icon-btn" style={{ padding: '0 14px' }}>{loading ? '...' : 'Suchen'}</button>
       </form>
 

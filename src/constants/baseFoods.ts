@@ -18,6 +18,7 @@ const make = (name: string, kcal: number, p: number, kh: number, f: number, serv
 });
 
 export const BASE_FOODS: SearchProduct[] = [
+  make('Schafskäse / Feta (45%)', 264, 16.5, 0.5, 21.5, 100, '1 Portion (100 g)', { calciumMg: 490, phosphorusMg: 337, zincMg: 2.9, vitaminB12Ug: 1.7, sodiumMg: 1100 }),
   make('Gemischter Salat (ohne Dressing)', 18, 1.2, 2.5, 0.2, 200, '1 Schüssel (200 g)', { fiberG: 1.8, vitaminCMg: 18, vitaminAUg: 120, vitaminB9Ug: 45, potassiumMg: 210 }),
   make('Salat (Blattsalat / Eisberg / Rucola)', 16, 1.1, 2.2, 0.2, 150, '1 Portion (150 g)', { fiberG: 1.5, vitaminKUg: 100, vitaminB9Ug: 40, potassiumMg: 190 }),
   make('Gurke', 15, 0.7, 3.6, 0.1, 150, '1/2 Gurke (150 g)', { potassiumMg: 147, vitaminKUg: 16 }),
