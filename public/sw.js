@@ -1,4 +1,4 @@
-const CACHE = 'nutrix-v9';
+const CACHE = 'nutrix-v10';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
 });

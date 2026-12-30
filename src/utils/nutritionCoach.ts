@@ -10,16 +10,19 @@ export interface DeficiencyAlert {
   tip: string;
 }
 
-const FOOD_TIPS: Partial<Record<keyof Nutrients, string>> = {
-  ironMg: 'Rinderhack, Haferflocken, Linsen, Kürbiskerne + Vitamin C (z. B. Kiwi/Paprika)',
-  magnesiumMg: 'Haferflocken, Bananen, Nüsse, Vollkornbrot oder Kürbiskerne',
-  zincMg: 'Rindfleisch, Haferflocken, Gouda/Käse, Eier oder Kürbiskerne',
-  vitaminDUg: 'Lachs, Eier oder gezielte Supplementierung absprechen',
-  vitaminB12Ug: 'Hähnchen, Rindfleisch, Lachs, Magerquark, Käse oder Eier',
-  vitaminCMg: '1–2 Kiwis, Paprika, Brokkoli, Erdbeeren oder Orange',
-  calciumMg: 'Magerquark, Gouda/Käse, Brokkoli oder Mineralwasser',
-  potassiumMg: 'Kartoffeln, Banane, Kiwi, Tomaten oder Lachs',
-  fiberG: 'Haferflocken, Vollkornbrot, Kiwi, Äpfel oder gemischter Salat',
+const SNACK_RECOMMENDATIONS: Partial<Record<keyof Nutrients, { noCook: string; normal: string }>> = {
+  vitaminKUg: { noCook: 'Handvoll Rucola/Spinat, 2 Kiwis oder etwas Schnittlauch/Petersilie', normal: 'Brokkoli, Grünkohl oder Spinat-Pfanne' },
+  polyunsaturatedFatG: { noCook: '1 Handvoll Walnüsse, Sonnenblumen-/Kürbiskerne oder 1 EL Leinöl im Quark', normal: 'Lachsfilet oder gebratenes Hähnchen mit Raps-/Sonnenblumenöl' },
+  monounsaturatedFatG: { noCook: '1/2 Avocado, Mandeln/Cashews oder 1 EL Olivenöl über Salat/Schafskäse', normal: 'Pfannengericht mit Olivenöl oder Lachs' },
+  ironMg: { noCook: 'Kürbiskerne, Haferflocken mit Kiwi (Vitamin C hilft bei Aufnahme) oder Trockenfrüchte', normal: 'Rinderhackfleisch, Linsen oder Spinat mit Paprika' },
+  magnesiumMg: { noCook: '1 Banane, Handvoll Cashews/Mandeln, Kürbiskerne oder Haferflocken mit Milch/Quark', normal: 'Vollkornnudeln, Kartoffeln oder Spinat' },
+  zincMg: { noCook: '2–3 Scheiben Gouda/Käse, Kürbiskerne oder Haferflocken', normal: 'Rindfleisch, Eier oder Linsen' },
+  vitaminCMg: { noCook: '1–2 Kiwis, rohe Paprika-Streifen, Erdbeeren oder 1 Orange', normal: 'Brokkoli oder Kartoffeln' },
+  vitaminDUg: { noCook: 'Räucherlachs auf Vollkornbrot oder hartgekochte Eier', normal: 'Gebratenes Lachsfilet oder Rührei' },
+  vitaminB12Ug: { noCook: '250 g Magerquark, 2 Scheiben Gouda/Schafskäse oder hartgekochte Eier', normal: 'Hähnchenbrust, Rindfleisch oder Lachs' },
+  calciumMg: { noCook: '250 g Magerquark, 2 Scheiben Gouda, Schafskäse oder calciumreiches Mineralwasser', normal: 'Brokkoli oder überbackenes Gemüse' },
+  potassiumMg: { noCook: '1 Banane, 1–2 Kiwis, rohe Tomaten/Gurke oder Avocado', normal: 'Kartoffeln oder Lachs' },
+  fiberG: { noCook: '2 Kiwis mit Schale/Löffel, 1 Apfel, Haferflocken oder Vollkornbrot', normal: 'Vollkornpasta, Brokkoli oder Linsen' },
 };
 
 export function analyzeSevenDayDeficiencies(
@@ -48,11 +51,12 @@ export function analyzeSevenDayDeficiencies(
     if (trackedDays >= 1) {
       const avgPct = Math.round(sumPct / trackedDays);
       if (avgPct < 60) {
+        const rec = SNACK_RECOMMENDATIONS[field.key];
         alerts.push({
           key: field.key,
           label: field.label,
           avgPct,
-          tip: FOOD_TIPS[field.key] || 'Vollwertige unverarbeitete Lebensmittel ergänzen',
+          tip: rec ? rec.noCook : 'Nüsse, Obst oder Vollkornprodukte ergänzen',
         });
       }
     }
@@ -64,52 +68,55 @@ export function generateCoachReply(
   question: string,
   todayTotals: Nutrients,
   targets: CalculatedTargets,
-  profile: UserProfile,
+  _profile: UserProfile,
   weeklyAlerts: DeficiencyAlert[]
 ): string {
   const q = question.toLowerCase();
+  const noCook = /nicht kochen|ohne kochen|snack|früchte|obst|schnell|kalt|roh|kein bock/.test(q);
   const remKcal = Math.max(0, targets.kcal - (todayTotals.caloriesKcal ?? 0));
   const remP = Math.max(0, Math.round(targets.protein - (todayTotals.proteinG ?? 0)));
-  const remC = Math.max(0, Math.round(targets.carbs - (todayTotals.carbsG ?? 0)));
-  const remF = Math.max(0, Math.round(targets.fat - (todayTotals.fatG ?? 0)));
 
-  if (/zu hause|kühlschrank|zutaten|kochen|rezept|machen kann/.test(q)) {
-    const hasEgg = /ei|eier/.test(q);
-    const hasQuark = /quark|skyr|joghurt/.test(q);
-    const hasOats = /hafer|flocken/.test(q);
-    const hasChicken = /hähnchen|fleisch|pute|fisch|lachs/.test(q);
-    const hasRice = /reis|nudel|kartoffel|brot/.test(q);
+  // Finde die 3 am stärksten fehlenden Nährstoffe heute
+  const missingToday = MICRO_FIELDS
+    .map((f) => {
+      const val = todayTotals[f.key] ?? 0;
+      const target = targets.micros[f.key] || 1;
+      return { field: f, pct: Math.round((val / target) * 100) };
+    })
+    .filter((x) => x.pct < 65)
+    .sort((a, b) => a.pct - b.pct);
 
-    const ideas: string[] = [];
-    if (hasEgg && hasOats) ideas.push('• Protein-Hafer-Pfannkuchen aus Eiern + Haferflocken (top Eisen, Zink & komplexe Carbs)');
-    if (hasQuark) ideas.push('• Magerquark-Bowl mit etwas Obst/Haferflocken (deckt sofort ~30–40 g Protein & Calcium)');
-    if (hasChicken && hasRice) ideas.push('• Pfannengericht aus Hähnchen & Reis/Kartoffeln mit 1 TL Olivenöl');
-    if (ideas.length === 0) {
-      ideas.push(
-        '• Schnelle Protein-Basis: 250 g Magerquark oder 3 Eier (~25–30 g Protein)',
-        `• Dazu als Energie- & Mikronährstoff-Booster: ${remC > 40 ? 'Haferflocken oder Kartoffeln + 1 Kiwi' : 'Gemischter Salat mit Schafskäse & Olivenöl'}`
-      );
+  const lines: string[] = [];
+
+  if (/zu hause|kühlschrank|zutaten/.test(q)) {
+    lines.push(`Mit deinen Zutaten zu Hause (offen heute: ${remKcal} kcal, ${remP} g Protein):`);
+    if (/ei/.test(q) && /hafer/.test(q)) lines.push('• Hafer-Eier-Pfannkuchen (schnell in der Pfanne, top Protein & Eisen)');
+    if (/quark|skyr/.test(q)) lines.push('• Magerquark mit Obst/Nüssen (sofort ~30 g Protein ohne Kochen)');
+    if (/käse|feta|schafskäse/.test(q)) lines.push('• Schafskäse/Gouda mit Tomate, Gurke & Vollkornbrot');
+    if (lines.length === 1) lines.push('• Magerquark, Eier, Haferflocken oder Käse + 1–2 Früchte (z. B. Kiwi/Banane)');
+    return lines.join('\n');
+  }
+
+  lines.push(`Für deine fehlenden Werte heute (${remKcal} kcal & ${remP} g Protein offen) empfehle ich dir${noCook ? ' ohne Kochen' : ''}:`);
+
+  const topGaps = missingToday.slice(0, 3);
+  if (topGaps.length > 0) {
+    for (const gap of topGaps) {
+      const rec = SNACK_RECOMMENDATIONS[gap.field.key];
+      const suggestion = rec ? (noCook ? rec.noCook : `${rec.noCook} oder ${rec.normal}`) : 'Nüsse, Obst oder Vollkorn';
+      lines.push(`• Für ${gap.field.label} (erst ${gap.pct} %): ${suggestion}`);
     }
-    return `Du hast heute noch ${remKcal} kcal und ${remP} g Protein offen.\n\nPassende Ideen mit deinen Zutaten:\n${ideas.join('\n')}`;
+  } else {
+    lines.push('• Deine Vitamine & Mineralstoffe sind heute schon super gedeckt! Für die restlichen Makros: Magerquark, Skyr oder eine Handvoll Nüsse + Obst.');
   }
 
-  if (/fehlt|woche|mangel|lang|mikro|vitamin|eisen/.test(q)) {
-    const todayMissing = MICRO_FIELDS.filter((f) => {
-      const v = todayTotals[f.key] ?? 0;
-      const t = targets.micros[f.key] || 1;
-      return v / t < 0.5;
-    }).slice(0, 4).map((f) => f.label);
-
-    const weekText = weeklyAlerts.length > 0
-      ? weeklyAlerts.slice(0, 3).map((a) => `• ${a.label} (nur Ø ${a.avgPct} %): ${a.tip}`).join('\n')
-      : '• Aktuell kein kritischer 7-Tage-Mangel erkannt – weiter so!';
-
-    return `7-Tage-Check (worauf du länger achten solltest):\n${weekText}\n\nHeute noch unter 50 %:\n• ${todayMissing.join(', ') || 'Alles super abgedeckt!'}`;
+  if (remP >= 20) {
+    lines.push(`• Für dein restliches Protein (${remP} g): 250 g Magerquark, 1 Becher Skyr oder 2–3 hartgekochte Eier`);
   }
 
-  if (/kfa|recomp|muskel|plan|ernähren|ziel/.test(q)) {
-    return `Dein aktueller Plan (${profile.goal === 'recomp' ? 'Body Recomp: KFA senken + Muskelaufbau' : profile.goal}):\n• Erhaltungskalorien: ${targets.maintenanceKcal} kcal → Ziel: ${targets.kcal} kcal\n• Hohes Protein-Ziel: ${targets.protein} g/Tag (${(targets.protein / profile.weightKg).toFixed(1)} g/kg) schützt & baut Muskeln im leichten Defizit auf.\n• Kohlenhydrate (${targets.carbs} g) gezielt ums Training legen, Fette (${targets.fat} g) für Hormone stabil halten.`;
+  if (weeklyAlerts.length > 0 && /woche|lang|fehlt/.test(q)) {
+    lines.push(`\n7-Tage-Hinweis: ${weeklyAlerts[0].label} lag die Woche nur bei Ø ${weeklyAlerts[0].avgPct} % → öfter ${weeklyAlerts[0].tip}.`);
   }
 
-  return `Aktueller Stand heute:\n• Offen: ${remKcal} kcal | ${remP} g Protein | ${remC} g Carbs | ${remF} g Fett\n\nFrag mich gerne:\n• „Was fehlt mir seit Tagen?“\n• „Was soll ich heute Abend noch essen?“\n• „Ich habe nur Eier, Quark und Haferflocken zu Hause“`;
+  return lines.join('\n');
 }

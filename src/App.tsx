@@ -1,3 +1,4 @@
+import { CustomFoodCreator } from "./components/CustomFoodCreator";
 import { Activity, PlusCircle, SlidersHorizontal, Sparkles, User } from "lucide-react";
 import { NutritionCoach } from "./components/NutritionCoach";
 import { useEffect, useState } from 'react';
@@ -163,6 +164,7 @@ export default function App() {
         <section className="card fade-in">
           <h2>Eintragen · {formatHeaderDate(selectedDate)}</h2>
           <PhotoFoodScanner selectedDate={selectedDate} mealType={mealType} onSaveEntry={async (entry) => { await saveFoodEntry(entry); await loadEntries(); setTab('day'); }} />
+          <CustomFoodCreator selectedDate={selectedDate} mealType={mealType} onSaveEntry={async (entry) => { await saveFoodEntry(entry); await loadEntries(); setTab("day"); }} />
           <FoodSearchAndScan selectedDate={selectedDate} mealType={mealType} onSaveEntry={async (entry) => { await saveFoodEntry(entry); await loadEntries(); setTab('day'); }} />
           <hr style={{ border: 'none', borderTop: '1px solid #1e242d', margin: '16px 0' }} />
           <p style={{ fontSize: 12, color: '#94a3b8', marginBottom: 10 }}>Oder manuell eintragen:</p>

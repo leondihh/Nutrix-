@@ -1,3 +1,4 @@
+import { getSavedCustomProducts } from "../storage/db";
 import Tesseract from "tesseract.js";
 import { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
@@ -80,7 +81,7 @@ export function FoodSearchAndScan({ selectedDate, mealType, onSaveEntry }: Props
       } else {
         const localHits = searchCustomFoods(query.trim());
         const onlineHits = await searchProducts(query.trim());
-        const baseHits = searchBaseFoods(query.trim());
+        const baseHits = [...getSavedCustomProducts(query.trim()), ...searchBaseFoods(query.trim())];
         const combined = [...localHits, ...baseHits, ...onlineHits];
         setResults(combined);
         initSelectionDefaults(combined);

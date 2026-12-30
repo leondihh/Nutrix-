@@ -83,3 +83,19 @@ export async function deleteFoodEntry(id: string): Promise<void> {
     tx.onerror = () => reject(tx.error);
   });
 }
+
+export async function saveCustomProduct(product: any): Promise<void> {
+  const raw = localStorage.getItem("nutrix_custom_products");
+  const list = raw ? JSON.parse(raw) : [];
+  const filtered = list.filter((p: any) => p.code !== product.code);
+  filtered.unshift(product);
+  localStorage.setItem("nutrix_custom_products", JSON.stringify(filtered));
+}
+export function getSavedCustomProducts(q: string): any[] {
+  try {
+    const raw = localStorage.getItem("nutrix_custom_products");
+    const list = raw ? JSON.parse(raw) : [];
+    const term = q.trim().toLowerCase();
+    return list.filter((p: any) => p.name.toLowerCase().includes(term) || p.code === q.trim());
+  } catch { return []; }
+}
