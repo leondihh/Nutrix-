@@ -18,6 +18,10 @@ const make = (name: string, kcal: number, p: number, kh: number, f: number, serv
 });
 
 export const BASE_FOODS: SearchProduct[] = [
+  make("Kürbiskerne", 559, 30.2, 10.7, 49.0, 30, "1 Handvoll (30 g)", { ironMg: 8.8, magnesiumMg: 592, zincMg: 7.8, potassiumMg: 809, polyunsaturatedFatG: 20.9, monounsaturatedFatG: 16.2 }),
+  make("Walnüsse", 654, 15.2, 13.7, 65.2, 30, "1 Handvoll (30 g)", { polyunsaturatedFatG: 47.2, magnesiumMg: 158, ironMg: 2.9, zincMg: 3.1, vitaminB6Mg: 0.54 }),
+  make("Mandeln", 579, 21.2, 21.6, 49.9, 30, "1 Handvoll (30 g)", { monounsaturatedFatG: 31.6, magnesiumMg: 270, calciumMg: 269, vitaminEMg: 25.6, ironMg: 3.7 }),
+  make("Skyr Natur", 63, 11.0, 4.0, 0.2, 200, "1 Portion (200 g)", { calciumMg: 150, potassiumMg: 140, vitaminB12Ug: 0.7 }),
   make("Wassermelone", 30, 0.6, 7.6, 0.2, 250, "1 großes Stück (250 g)", { vitaminCMg: 8.1, vitaminAUg: 28, potassiumMg: 112, magnesiumMg: 10 }),
   make("Honigmelone", 36, 0.5, 9.1, 0.1, 200, "1 Stück (200 g)", { vitaminCMg: 18, potassiumMg: 228 }),
   make("Weintrauben", 69, 0.7, 18.1, 0.2, 150, "1 Handvoll (150 g)", { potassiumMg: 191, vitaminKUg: 14.6, vitaminCMg: 3.2 }),

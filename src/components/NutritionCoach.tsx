@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Bell, Mic, Send, Sparkles } from 'lucide-react';
 import type { FoodEntry, Nutrients } from '../types/nutrition';
+import { parseSmartPortion } from '../utils/portionParser';
+import { searchBaseFoods } from '../constants/baseFoods';
+import { getSavedCustomProducts } from '../storage/db';
 import { getEntriesByDate } from '../storage/db';
 import { shiftDate } from '../utils/dateUtils';
 import type { CalculatedTargets, UserProfile } from '../utils/profileCalc';
@@ -11,9 +14,10 @@ interface Props {
   todayTotals: Nutrients;
   targets: CalculatedTargets;
   profile: UserProfile;
+  onQuickLog: (entry: FoodEntry) => Promise<void>;
 }
 
-export function NutritionCoach({ selectedDate, todayTotals, targets, profile }: Props) {
+export function NutritionCoach({ selectedDate, todayTotals, targets, profile, onQuickLog }: Props) {
   const [messages, setMessages] = useState<{ role: 'coach' | 'user'; text: string }[]>([
     {
       role: 'coach',
@@ -36,9 +40,34 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile }: 
     void loadWeek();
   }, [selectedDate, targets]);
 
-  const ask = (q: string) => {
+  const ask = async (q: string) => {
     const clean = q.trim();
     if (!clean) return;
+    if (/ich esse|gegessen|trag|eintragen|füge|hinzu|nehm|snacke/i.test(clean)) {
+      const stripped = clean.replace(/^(?:ich habe|ich hab|ich esse|ich nehme|trag|trage|füge|bitte|gerade|noch|jetzt|mal|ein|eine|einen)s+/gi, "").replace(/s+(?:ein|hinzu|gegessen)$/gi, "").trim();
+      const parsed = parseSmartPortion(stripped);
+      const matches = [...getSavedCustomProducts(parsed.cleanQuery), ...searchBaseFoods(parsed.cleanQuery)];
+      if (matches[0]) {
+        const item = matches[0];
+        const g = parsed.grams ?? item.servingGrams ?? 100;
+        await onQuickLog({
+          id: crypto.randomUUID(),
+          date: selectedDate,
+          mealType: "Snack",
+          name: item.name,
+          brand: item.brand,
+          barcode: item.code,
+          grams: g,
+          isEstimatedPortion: parsed.isEstimated || !parsed.grams,
+          source: "manual",
+          nutrientsPer100g: item.nutrientsPer100g,
+          createdAt: Date.now(),
+        });
+        setMessages((prev) => [...prev, { role: "user", text: clean }, { role: "coach", text: "Erledigt! Ich habe " + g + " g " + item.name + " (geschätzt) direkt in dein heutiges Tagebuch eingetragen." }]);
+        setInput("");
+        return;
+      }
+    }
     const reply = generateCoachReply(clean, todayTotals, targets, profile, weeklyAlerts);
     setMessages((prev) => [...prev, { role: 'user', text: clean }, { role: 'coach', text: reply }]);
     setInput('');

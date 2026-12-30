@@ -191,7 +191,7 @@ export default function App() {
       )}
 
       {tab === 'micros' && <MicronutrientBars selectedDate={selectedDate} totals={totals} hasMissingData={hasMissingData} microTargets={targets.micros} />}
-      {tab === 'coach' && <NutritionCoach selectedDate={selectedDate} todayTotals={totals} targets={targets} profile={profile} />}
+      {tab === 'coach' && <NutritionCoach selectedDate={selectedDate} todayTotals={totals} targets={targets} profile={profile} onQuickLog={async (entry) => { await saveFoodEntry(entry); await loadEntries(); }} />}
       {tab === 'profile' && <ProfileAndScan profile={profile} targets={targets} onChangeProfile={handleProfileChange} />}
 
       <nav className="nav-bar">
