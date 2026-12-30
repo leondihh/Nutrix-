@@ -18,6 +18,22 @@ const make = (name: string, kcal: number, p: number, kh: number, f: number, serv
 });
 
 export const BASE_FOODS: SearchProduct[] = [
+  make("Wassermelone", 30, 0.6, 7.6, 0.2, 250, "1 großes Stück (250 g)", { vitaminCMg: 8.1, vitaminAUg: 28, potassiumMg: 112, magnesiumMg: 10 }),
+  make("Honigmelone", 36, 0.5, 9.1, 0.1, 200, "1 Stück (200 g)", { vitaminCMg: 18, potassiumMg: 228 }),
+  make("Weintrauben", 69, 0.7, 18.1, 0.2, 150, "1 Handvoll (150 g)", { potassiumMg: 191, vitaminKUg: 14.6, vitaminCMg: 3.2 }),
+  make("Birne", 57, 0.4, 15.2, 0.1, 160, "1 Stück (160 g)", { fiberG: 3.1, potassiumMg: 116, vitaminCMg: 4.3 }),
+  make("Pfirsich / Nektarine", 44, 1.0, 10.1, 0.3, 140, "1 Stück (140 g)", { vitaminCMg: 6.6, potassiumMg: 190, vitaminAUg: 16 }),
+  make("Mango", 60, 0.8, 15.0, 0.4, 200, "1/2 Mango (200 g)", { vitaminCMg: 36.4, vitaminAUg: 54, vitaminB9Ug: 43, potassiumMg: 168 }),
+  make("Ananas", 50, 0.5, 13.1, 0.1, 150, "2 Scheiben (150 g)", { vitaminCMg: 47.8, potassiumMg: 109, magnesiumMg: 12 }),
+  make("Heidelbeeren / Blaubeeren", 57, 0.7, 14.5, 0.3, 125, "1 Schale (125 g)", { fiberG: 2.4, vitaminCMg: 9.7, vitaminKUg: 19.3 }),
+  make("Himbeeren", 52, 1.2, 11.9, 0.7, 125, "1 Schale (125 g)", { fiberG: 6.5, vitaminCMg: 26.2, magnesiumMg: 22, ironMg: 0.7 }),
+  make("Kirschen", 63, 1.1, 16.0, 0.2, 150, "1 Schale (150 g)", { potassiumMg: 222, vitaminCMg: 7.0 }),
+  make("Mandarine / Clementine", 53, 0.8, 13.3, 0.3, 80, "1 Stück (80 g)", { vitaminCMg: 26.7, potassiumMg: 166, vitaminAUg: 34 }),
+  make("Avocado", 160, 2.0, 8.5, 14.7, 100, "1/2 Avocado (100 g)", { fiberG: 6.7, potassiumMg: 485, magnesiumMg: 29, vitaminEMg: 2.1, vitaminB9Ug: 81 }),
+  make("Brokkoli", 34, 2.8, 6.6, 0.4, 200, "1 Portion (200 g)", { vitaminCMg: 89.2, vitaminKUg: 102, potassiumMg: 316, ironMg: 0.7, calciumMg: 47 }),
+  make("Paprika", 31, 1.0, 6.0, 0.3, 150, "1 Schote (150 g)", { vitaminCMg: 128, vitaminAUg: 157, potassiumMg: 211, vitaminB6Mg: 0.3 }),
+  make("Karotte / Möhre", 41, 0.9, 9.6, 0.2, 100, "1 große Möhre (100 g)", { vitaminAUg: 835, potassiumMg: 320, fiberG: 2.8 }),
+  make("Spinat", 23, 2.9, 3.6, 0.4, 150, "1 Portion (150 g)", { ironMg: 2.7, magnesiumMg: 79, calciumMg: 99, vitaminAUg: 469, vitaminKUg: 483 }),
   make('Schafskäse / Feta (45%)', 264, 16.5, 0.5, 21.5, 100, '1 Portion (100 g)', { calciumMg: 490, phosphorusMg: 337, zincMg: 2.9, vitaminB12Ug: 1.7, sodiumMg: 1100 }),
   make('Gemischter Salat (ohne Dressing)', 18, 1.2, 2.5, 0.2, 200, '1 Schüssel (200 g)', { fiberG: 1.8, vitaminCMg: 18, vitaminAUg: 120, vitaminB9Ug: 45, potassiumMg: 210 }),
   make('Salat (Blattsalat / Eisberg / Rucola)', 16, 1.1, 2.2, 0.2, 150, '1 Portion (150 g)', { fiberG: 1.5, vitaminKUg: 100, vitaminB9Ug: 40, potassiumMg: 190 }),
