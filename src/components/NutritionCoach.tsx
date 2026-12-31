@@ -10,7 +10,7 @@ import { getSavedCustomProducts } from '../storage/db';
 import { getEntriesByDate } from '../storage/db';
 import { shiftDate } from '../utils/dateUtils';
 import type { CalculatedTargets, UserProfile } from '../utils/profileCalc';
-import { analyzeSevenDayDeficiencies, generateCoachReply, type DeficiencyAlert } from '../utils/nutritionCoach';
+import { analyzeSevenDayDeficiencies, generateSmartCoachReply, type DeficiencyAlert } from '../utils/nutritionCoach';
 
 interface Props {
   selectedDate: string;
@@ -111,7 +111,7 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
         return;
       }
     }
-    const reply = generateCoachReply(clean, todayTotals, targets, profile, weeklyAlerts);
+    const reply = await generateSmartCoachReply(clean, todayTotals, targets, profile, weeklyAlerts);
     setMessages((prev) => [...prev, { role: 'user', text: clean }, { role: 'coach', text: reply }]);
     setInput('');
   };
