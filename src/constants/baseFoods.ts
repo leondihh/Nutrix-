@@ -18,6 +18,12 @@ const make = (name: string, kcal: number, p: number, kh: number, f: number, serv
 });
 
 export const BASE_FOODS: SearchProduct[] = [
+  make("Eier (Aldi / Lidl Freilandhaltung, 1 Stück = 60 g)", 143, 12.6, 0.7, 9.5, 60, "1 Ei (60 g)", { vitaminDUg: 2.9, vitaminB12Ug: 1.3, vitaminAUg: 160, ironMg: 1.8, zincMg: 1.3, seleniumUg: 30, phosphorusMg: 198 }),
+  make("Rührei / Spiegelei (gebraten)", 175, 12.2, 0.8, 13.5, 120, "2 Eier (120 g)", { vitaminDUg: 2.8, vitaminB12Ug: 1.2, ironMg: 1.7, zincMg: 1.2 }),
+  make("Pfirsichtee / Früchtetee (warm, ungesüßt)", 2, 0.0, 0.4, 0.0, 250, "1 Tasse (250 ml)", { potassiumMg: 15 }),
+  make("Pfefferminztee / Kamillentee (ungesüßt)", 1, 0.0, 0.2, 0.0, 250, "1 Tasse (250 ml)", {}),
+  make("Rindernudelsuppe / Balkan-Suppe (zubereitet)", 38, 1.8, 5.2, 1.0, 300, "1 Teller (300 ml)", { sodiumMg: 950, potassiumMg: 120, ironMg: 0.4 }),
+  make("Hühnersuppe mit Nudeln (zubereitet)", 42, 2.5, 4.8, 1.3, 300, "1 Teller (300 ml)", { sodiumMg: 890, potassiumMg: 140, zincMg: 0.4 }),
   make("Kürbiskerne", 559, 30.2, 10.7, 49.0, 30, "1 Handvoll (30 g)", { ironMg: 8.8, magnesiumMg: 592, zincMg: 7.8, potassiumMg: 809, polyunsaturatedFatG: 20.9, monounsaturatedFatG: 16.2 }),
   make("Walnüsse", 654, 15.2, 13.7, 65.2, 30, "1 Handvoll (30 g)", { polyunsaturatedFatG: 47.2, magnesiumMg: 158, ironMg: 2.9, zincMg: 3.1, vitaminB6Mg: 0.54 }),
   make("Mandeln", 579, 21.2, 21.6, 49.9, 30, "1 Handvoll (30 g)", { monounsaturatedFatG: 31.6, magnesiumMg: 270, calciumMg: 269, vitaminEMg: 25.6, ironMg: 3.7 }),
@@ -66,11 +72,18 @@ export const BASE_FOODS: SearchProduct[] = [
 export function searchBaseFoods(query: string): SearchProduct[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const words = q.split(/\s+/).filter((w) => w.length >= 3);
-  const direct = BASE_FOODS.filter((item) => {
-    const name = item.name.toLowerCase();
-    if (name.includes(q) || q.includes(name.split(' ')[0])) return true;
-    return words.some((w) => name.includes(w) || (w.length >= 4 && name.includes(w.slice(0, -1))));
-  });
-  return direct;
+  const words = q.split(/\s+/);
+  return BASE_FOODS
+    .map((item) => {
+      const name = item.name.toLowerCase();
+      let score = 0;
+      if (name === q) score += 100;
+      if (name.startsWith(q)) score += 60;
+      if (name.includes(q)) score += 40;
+      for (const w of words) { if (w.length >= 2 && name.includes(w)) score += 15; }
+      return { item, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.item);
 }
