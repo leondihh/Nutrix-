@@ -1,3 +1,4 @@
+import { TunnelblickCard } from "./components/TunnelblickCard";
 import { HydrationCreatineCard } from "./components/HydrationCreatineCard";
 import { CustomFoodCreator } from "./components/CustomFoodCreator";
 import { Activity, PlusCircle, SlidersHorizontal, Sparkles, User } from "lucide-react";
@@ -140,6 +141,7 @@ export default function App() {
           </section>
 
           <HydrationCreatineCard selectedDate={selectedDate} weightKg={profile.weightKg} />
+          <TunnelblickCard selectedDate={selectedDate} />
           <section className="card">
             <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <h2 style={{ margin: 0 }}>Mahlzeiten ({entries.length})</h2>

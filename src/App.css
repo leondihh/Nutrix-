@@ -324,3 +324,27 @@ body {
 }
 .utd-pouch-flight { animation: utdPouchTossCatch 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 .utd-player-celeb { animation: utdCelebBounce 0.55s ease-out; }
+
+@keyframes utdPouchTossCatch {
+  0% { transform: translate(18px, 24px) rotate(0deg) scale(1); }
+  45% { transform: translate(6px, -42px) rotate(540deg) scale(1.25); }
+  80%, 100% { transform: translate(-2px, -16px) rotate(720deg) scale(0.88); }
+}
+@keyframes utdCelebBounce {
+  0% { transform: translateY(10px) scale(0.92); opacity: 0.4; }
+  40% { transform: translateY(-4px) scale(1.04); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes utdArmPoint {
+  0%, 100% { transform: translate(0, 0); }
+  40%, 70% { transform: translate(-3px, -2px); }
+}
+@keyframes utdArmDab {
+  0% { transform: rotate(-15deg); }
+  50% { transform: rotate(4deg); }
+  100% { transform: rotate(0deg); }
+}
+.utd-pouch-flight { animation: utdPouchTossCatch 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.utd-player-celeb { animation: utdCelebBounce 0.55s ease-out; }
+.utd-arm-point { animation: utdArmPoint 0.7s ease-in-out 2; }
+.utd-arm-dab { transform-origin: 44px 44px; animation: utdArmDab 0.6s ease-out; }
