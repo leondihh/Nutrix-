@@ -44,35 +44,43 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
   }, [selectedDate, targets]);
 
     const [, setBusyImg] = useState(false);
-  const [pending, setPending] = useState<FoodEntry | null>(null);
+  const [pendingList, setPendingList] = useState<FoodEntry[]>([]);
   const onImg = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.type.startsWith("video/")) {
-      setMessages((p) => [...p, { role: "user", text: "Trainingsvideo gesendet" }, { role: "coach", text: "Video im Check! Achte auf 2–3 Sek. kontrolliertes Ablassen, feste Rumpfspannung & vollen Bewegungsradius. Nenn mir die Übung für exakte Setup-Cues!" }]);
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    if (files[0].type.startsWith("video/")) {
+      setMessages((p) => [...p, { role: "user", text: "Trainingsvideo gesendet" }, { role: "coach", text: "Video im Check! Achte auf 2–3 Sek. kontrolliertes Ablassen & feste Rumpfspannung." }]);
       return;
     }
     setBusyImg(true);
-    try {
-      const { data } = await Tesseract.recognize(file, "deu+eng");
-      const txt = data.text.replace(/\s+/g, " ");
-      const kcal = Number((txt.match(/(\d{2,4})\s*kcal/i) || [])[1] || 0);
-      const prot = Number(((txt.match(/(?:protein|eiweiß)[^\d]{0,12}(\d{1,3}(?:[.,]\d)?)/i) || [])[1] || "0").replace(",", ".")) || null;
-      if (kcal > 0) {
-        setPending({ id: crypto.randomUUID(), date: selectedDate, mealType: "Mittagessen", name: "Screenshot-Eintrag", grams: 100, isEstimatedPortion: true, source: "manual", nutrientsPer100g: { ...EMPTY_NUTRIENTS, caloriesKcal: kcal, proteinG: prot }, createdAt: Date.now() });
-        setMessages((p) => [...p, { role: "user", text: "Screenshot gesendet" }, { role: "coach", text: "Aus Screenshot erkannt: " + kcal + " kcal" + (prot ? " · " + prot + " g Protein" : "") + ". Unten bestätigen:" }]);
-      } else {
-        setMessages((p) => [...p, { role: "user", text: "Foto gesendet" }, { role: "coach", text: "Keine Nährwerte im Bild – schreib mir den Übungsnamen (z. B. Bankdrücken, Kniebeugen, Klimmzüge) für Technik-Tipps!" }]);
-      }
-    } catch { setMessages((p) => [...p, { role: "coach", text: "Bild nicht lesbar." }]); }
+    setMessages((p) => [...p, { role: "user", text: files.length + " Screenshot(s) gesendet – lese alle Werte aus..." }]);
+    const found: FoodEntry[] = [];
+    for (let i = 0; i < files.length; i++) {
+      try {
+        const { data } = await Tesseract.recognize(files[i], "deu+eng");
+        const txt = data.text.replace(/\s+/g, " ");
+        const kcal = Number((txt.match(/(\d{2,4})\s*kcal/i) || [])[1] || 0);
+        const prot = Number(((txt.match(/(?:protein|eiweiß)[^\d]{0,12}(\d{1,3}(?:[.,]\d)?)/i) || [])[1] || "0").replace(",", ".")) || null;
+        const carb = Number(((txt.match(/(?:kohlenhydrate|carbs)[^\d]{0,12}(\d{1,3}(?:[.,]\d)?)/i) || [])[1] || "0").replace(",", ".")) || null;
+        const fat = Number(((txt.match(/(?:fett|fat)[^\d]{0,12}(\d{1,3}(?:[.,]\d)?)/i) || [])[1] || "0").replace(",", ".")) || null;
+        if (kcal > 0) {
+          found.push({ id: crypto.randomUUID(), date: selectedDate, mealType: "Mittagessen", name: "Screenshot #" + (i + 1), grams: 100, isEstimatedPortion: true, source: "manual", nutrientsPer100g: { ...EMPTY_NUTRIENTS, caloriesKcal: kcal, proteinG: prot, carbsG: carb, fatG: fat }, createdAt: Date.now() });
+        }
+      } catch {}
+    }
+    if (found.length > 0) {
+      setPendingList(found);
+      setMessages((p) => [...p, { role: "coach", text: found.length + " Screenshot(s) erkannt (" + found.map((x) => x.nutrientsPer100g.caloriesKcal + " kcal").join(" + ") + "). Unten bestätigen:" }]);
+    } else {
+      setMessages((p) => [...p, { role: "coach", text: "Keine klaren Nährwerte in den Bildern erkannt." }]);
+    }
     setBusyImg(false);
   };
 
   const confirmPending = async () => {
-    if (!pending) return;
-    await onQuickLog(pending);
-    setMessages((p) => [...p, { role: "coach", text: "Gespeichert: " + pending.grams + " g " + pending.name }]);
-    setPending(null);
+    for (const item of pendingList) await onQuickLog(item);
+    setMessages((p) => [...p, { role: "coach", text: "✓ " + pendingList.length + " Einträge erfolgreich übernommen!" }]);
+    setPendingList([]);
   };
   const ask = async (q: string) => {
     if (/bankdrück|kniebeug|kreuzheb|klimmzug|seitheb|übung|technik/i.test(q)) { setMessages((p) => [...p, { role: "user", text: q }, { role: "coach", text: "Technik-Check: Schulterblätter stabil, Rumpf fest anspannen, 2–3 Sek. kontrolliert ablassen, 3–4 Sätze × 6–12 Wdh. (2 Min. Pause)." }]); setInput(""); return; }
@@ -191,17 +199,17 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
         ))}
       </article>
 
-      {pending && (
+      {pendingList.length > 0 && (
         <p style={{ margin: "0 0 10px", padding: 10, borderRadius: 14, background: "rgba(163,255,18,0.14)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <strong style={{ fontSize: 12 }}>{pending.grams} g {pending.name}</strong>
+          <strong style={{ fontSize: 12 }}>{pendingList.length} Screenshot-Eintrag bereit</strong>
           <span style={{ display: "flex", gap: 6 }}>
-            <button type="button" className="icon-btn" style={{ background: "#a3ff12", color: "#05070a" }} onClick={confirmPending}>Eintragen</button>
-            <button type="button" className="del-btn" onClick={() => setPending(null)}>✕</button>
+            <button type="button" className="icon-btn" style={{ background: "#a3ff12", color: "#05070a" }} onClick={confirmPending}>Alle eintragen</button>
+            <button type="button" className="del-btn" onClick={() => setPendingList([])}>✕</button>
           </span>
         </p>
       )}
       <form onSubmit={(e) => { e.preventDefault(); ask(input); }} style={{ display: 'flex', gap: 6 }}>
-        <label className="icon-btn" style={{ cursor: "pointer" }}><ImagePlus size={16} /><input type="file" accept="image/*,video/*" onChange={onImg} style={{ display: "none" }} /></label>
+        <label className="icon-btn" style={{ cursor: "pointer" }}><ImagePlus size={16} /><input type="file" accept="image/*,video/*" multiple onChange={onImg} style={{ display: "none" }} /></label>
         <button type="button" className="icon-btn" onClick={startVoice} style={{ borderColor: listening ? '#ef4444' : '#00f59b', color: listening ? '#ef4444' : '#00f59b' }}>
           <Mic size={16} />
         </button>

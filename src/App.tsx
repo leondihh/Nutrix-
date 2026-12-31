@@ -1,3 +1,4 @@
+import { HydrationCreatineCard } from "./components/HydrationCreatineCard";
 import { CustomFoodCreator } from "./components/CustomFoodCreator";
 import { Activity, PlusCircle, SlidersHorizontal, Sparkles, User } from "lucide-react";
 import { NutritionCoach } from "./components/NutritionCoach";
@@ -138,6 +139,7 @@ export default function App() {
             <p style={{ fontSize: 11, color: '#64748b', marginTop: 10, marginBottom: 0 }}>* Nicht verfügbare Werte werden nie als 0 erfunden.</p>
           </section>
 
+          <HydrationCreatineCard selectedDate={selectedDate} weightKg={profile.weightKg} />
           <section className="card">
             <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <h2 style={{ margin: 0 }}>Mahlzeiten ({entries.length})</h2>

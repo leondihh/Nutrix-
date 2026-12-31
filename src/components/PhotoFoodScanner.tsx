@@ -1,3 +1,4 @@
+import { Image } from "lucide-react";
 import { detectKiwiPattern, getImageFingerprint, matchVisualMemory, rememberFoodVisual } from "../utils/visualMemory";
 import * as tf from "@tensorflow/tfjs";
 import * as mobilenet from "@tensorflow-models/mobilenet";
@@ -128,7 +129,7 @@ export function PhotoFoodScanner({ selectedDate, mealType, onSaveEntry }: Props)
       const valid = rawPreds.filter((p) => FOOD_KEYS.some((k) => p.className.toLowerCase().includes(k)));
       const best = valid[0];
       if (!best) {
-        setStatus("Kein eindeutiges Essen erkannt – bitte kurz per 🎤 oder Text benennen:");
+        setStatus("Kein eindeutiges Essen erkannt – bitte kurz per <Mic size={15} /> oder Text benennen:");
         return;
       }
       const prob = Math.round(best.probability * 100);
@@ -137,7 +138,7 @@ export function PhotoFoodScanner({ selectedDate, mealType, onSaveEntry }: Props)
       if ((label === "Apfel" || label === "Feige" || label === "Zitrone") && detectKiwiPattern(fp)) {
         label = "Kiwi";
       }
-      setStatus("KI-Vorschlag (" + prob + "%): " + label + " – prüfe oder korrigiere per 🎤/Text:");
+      setStatus("KI-Vorschlag (" + prob + "%): " + label + " – prüfe oder korrigiere per <Mic size={15} />/Text:");
       const combined = [...searchBaseFoods(label), ...(await searchProducts(label))].slice(0, 5);
       setMatches(combined);
       if (combined[0]) selectFood(combined[0]);
@@ -225,7 +226,7 @@ export function PhotoFoodScanner({ selectedDate, mealType, onSaveEntry }: Props)
       <p style={{ display: 'flex', gap: 6, margin: 0 }}>
         <button type="button" className="icon-btn" style={{ flex: 1, padding: 11, borderColor: '#38bdf8', color: '#38bdf8' }} onClick={startInAppCam}>📸 Live-Kamera</button>
         <label className="icon-btn" style={{ flex: 1, textAlign: 'center', padding: 11, borderColor: '#94a3b8', color: '#f8fafc', cursor: 'pointer' }}>
-          🖼️ Galerie<input type="file" accept="image/*" onChange={handleGallery} style={{ display: 'none' }} />
+          <Image size={15} /> Galerie<input type="file" accept="image/*" onChange={handleGallery} style={{ display: 'none' }} />
         </label>
         {(preview || camOpen) && <button type="button" className="del-btn" style={{ padding: '0 12px', fontWeight: 700 }} onClick={resetAll}>✕</button>}
       </p>
@@ -239,7 +240,7 @@ export function PhotoFoodScanner({ selectedDate, mealType, onSaveEntry }: Props)
       {status && <p style={{ fontSize: 12, color: '#38bdf8', margin: '8px 0' }}>{status}</p>}
       {preview && (
         <p style={{ display: 'flex', gap: 6, background: '#080a0d', border: '1px solid #1e242d', borderRadius: 12, padding: 10, marginBottom: 10 }}>
-          <button type="button" className="icon-btn" onClick={startVoice} style={{ borderColor: listening ? '#ef4444' : '#00f59b', color: listening ? '#ef4444' : '#00f59b' }}>{listening ? '🔴' : '🎤'}</button>
+          <button type="button" className="icon-btn" onClick={startVoice} style={{ borderColor: listening ? '#ef4444' : '#00f59b', color: listening ? '#ef4444' : '#00f59b' }}>{listening ? '🔴' : '<Mic size={15} />'}</button>
           <input className="input" style={{ padding: 8, fontSize: 13 }} placeholder="z.B. Kiwi / +50g Protein" value={textInput} onChange={(e) => setTextInput(e.target.value)} />
           <button type="button" className="icon-btn" onClick={() => handleDescribeOrCorrect(textInput)}>OK</button>
         </p>
