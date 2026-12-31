@@ -1,27 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Flame, Plus, RotateCcw } from 'lucide-react';
+import { Flame, Plus, RotateCcw, Volume2 } from 'lucide-react';
 
 interface Props {
   selectedDate: string;
 }
 
-const FLAVORS = ['Ice Mint', 'Peach', 'Watermelon', 'Wild Berry', 'Mango', 'Cola'];
+const FLAVORS = ['Watermelon Mint', 'Blueberry', 'Strawberry', 'Energy Drink', 'Ice Coffee', 'Cola Ice'];
 
-const UNITED_LEGENDS = [
-  { num: '14', name: 'LINGARD', celeb: 'JLingz Sign', color: '#a3ff12', pose: 'jlingz' },
-  { num: '6', name: 'POGBA', celeb: 'The Dab', color: '#38bdf8', pose: 'dab' },
-  { num: '10', name: 'RASHFORD', celeb: 'Mindset Point', color: '#f43f5e', pose: 'point' },
-  { num: '9', name: 'ZLATAN', celeb: 'Lion Pose', color: '#fb923c', pose: 'zlatan' },
-  { num: '11', name: 'MARTIAL', celeb: 'Ice Cold', color: '#a855f7', pose: 'cold' },
-  { num: '9', name: 'LUKAKU', celeb: 'Power Salute', color: '#14b8a6', pose: 'salute' },
+const LEGENDS = [
+  { num: '6', name: 'POGBA', celeb: 'Milly Rock', color: '#38bdf8', id: 'pogba' },
+  { num: '10', name: 'RASHFORD', celeb: 'Two-Finger Point', color: '#f43f5e', id: 'rashford' },
+  { num: '14', name: 'LINGARD', celeb: 'JLingz Mask', color: '#a3ff12', id: 'lingard' },
+  { num: '9', name: 'ZLATAN', celeb: 'The Lion', color: '#fb923c', id: 'zlatan' },
+  { num: '11', name: 'MARTIAL', celeb: 'Ice Cold', color: '#a855f7', id: 'martial' },
+  { num: '9', name: 'LUKAKU', celeb: 'Power Salute', color: '#14b8a6', id: 'lukaku' },
 ] as const;
+
+function playTossCatchSound() {
+  try {
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(260, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(720, ctx.currentTime + 0.35);
+    osc.frequency.exponentialRampToValueAtTime(340, ctx.currentTime + 0.78);
+    gain.gain.setValueAtTime(0.14, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.82);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.84);
+  } catch {}
+}
 
 export function TunnelblickCard({ selectedDate }: Props) {
   const [strength, setStrength] = useState<75 | 100>(() => (Number(localStorage.getItem('nutrix_tb_strength')) === 100 ? 100 : 75));
-  const [flavor, setFlavor] = useState<string>(() => localStorage.getItem('nutrix_tb_flavor') || 'Ice Mint');
+  const [flavor, setFlavor] = useState<string>(() => localStorage.getItem('nutrix_tb_flavor') || 'Watermelon Mint');
   const [count, setCount] = useState<number>(() => Number(localStorage.getItem(`nutrix_tb_count_${selectedDate}`) || 0));
   const [caffeineMg, setCaffeineMg] = useState<number>(() => Number(localStorage.getItem(`nutrix_tb_mg_${selectedDate}`) || 0));
-  const [activeLegend, setActiveLegend] = useState<(typeof UNITED_LEGENDS)[number] | null>(null);
+  const [legend, setLegend] = useState<(typeof LEGENDS)[number] | null>(null);
   const [animKey, setAnimKey] = useState(0);
 
   useEffect(() => {
@@ -30,23 +49,15 @@ export function TunnelblickCard({ selectedDate }: Props) {
   }, [selectedDate]);
 
   const addPouch = () => {
-    const nextCount = count + 1;
-    const nextMg = caffeineMg + strength;
-    setCount(nextCount);
-    setCaffeineMg(nextMg);
-    localStorage.setItem(`nutrix_tb_count_${selectedDate}`, String(nextCount));
-    localStorage.setItem(`nutrix_tb_mg_${selectedDate}`, String(nextMg));
-    const pick = UNITED_LEGENDS[Math.floor(Math.random() * UNITED_LEGENDS.length)];
-    setActiveLegend(pick);
+    const nc = count + 1;
+    const nm = caffeineMg + strength;
+    setCount(nc);
+    setCaffeineMg(nm);
+    localStorage.setItem(`nutrix_tb_count_${selectedDate}`, String(nc));
+    localStorage.setItem(`nutrix_tb_mg_${selectedDate}`, String(nm));
+    setLegend(LEGENDS[Math.floor(Math.random() * LEGENDS.length)]);
     setAnimKey((k) => k + 1);
-  };
-
-  const resetToday = () => {
-    setCount(0);
-    setCaffeineMg(0);
-    localStorage.setItem(`nutrix_tb_count_${selectedDate}`, '0');
-    localStorage.setItem(`nutrix_tb_mg_${selectedDate}`, '0');
-    setActiveLegend(null);
+    playTossCatchSound();
   };
 
   const pct = Math.min(100, Math.round((caffeineMg / 400) * 100));
@@ -63,96 +74,41 @@ export function TunnelblickCard({ selectedDate }: Props) {
         </span>
       </header>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 12 }}>
         {FLAVORS.map((f) => (
-          <button key={f} type="button" className="icon-btn" onClick={() => { setFlavor(f); localStorage.setItem('nutrix_tb_flavor', f); }} style={{ fontSize: 11, padding: '5px 9px', borderColor: flavor === f ? '#38bdf8' : undefined, color: flavor === f ? '#38bdf8' : undefined }}>
-            {f}
-          </button>
+          <button key={f} type="button" className="icon-btn" onClick={() => { setFlavor(f); localStorage.setItem('nutrix_tb_flavor', f); }} style={{ fontSize: 11, padding: '6px 4px', borderColor: flavor === f ? '#38bdf8' : undefined, color: flavor === f ? '#38bdf8' : undefined }}>{f}</button>
         ))}
       </div>
 
-      {activeLegend && (
-        <div
-          key={animKey}
-          style={{
-            position: 'relative',
-            height: 116,
-            borderRadius: 18,
-            marginBottom: 12,
-            background: 'radial-gradient(circle at 50% 25%, rgba(220, 38, 38, 0.28), rgba(7, 9, 14, 0.92))',
-            border: `1px solid ${activeLegend.color}`,
-            overflow: 'hidden',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '10px 14px',
-          }}
-        >
-          <div>
-            <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: '#f87171', textTransform: 'uppercase' }}>OLD TRAFFORD ERA</span>
-            <div style={{ fontSize: 17, fontWeight: 900, color: '#ffffff', marginTop: 2 }}>#{activeLegend.num} {activeLegend.name}</div>
-            <div style={{ fontSize: 12, color: activeLegend.color, fontWeight: 700, marginTop: 2 }}>{activeLegend.celeb} · Lip-Catch!</div>
+      {legend && (
+        <div key={animKey} style={{ position: 'relative', height: 146, borderRadius: 20, marginBottom: 12, background: 'radial-gradient(circle at 68% 30%, rgba(220,38,38,0.38), rgba(7,9,14,0.96))', border: `1px solid ${legend.color}`, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px' }}>
+          <div style={{ zIndex: 2 }}>
+            <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', color: '#f87171', display: 'flex', alignItems: 'center', gap: 4 }}>
+              OLD TRAFFORD EDITION <Volume2 size={11} />
+            </span>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#ffffff', marginTop: 2 }}>#{legend.num} {legend.name}</div>
+            <div style={{ fontSize: 12, color: legend.color, fontWeight: 800, marginTop: 2 }}>{legend.celeb} · Lip-Catch!</div>
+            <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>{flavor} ({strength} mg)</div>
           </div>
 
-          <div style={{ position: 'relative', width: 92, height: 96, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-            {/* Fliegende Tunnelblick-Dose -> landet an der Lippe */}
-            <div
-              className="utd-pouch-flight"
-              style={{
-                position: 'absolute',
-                top: 42,
-                left: 34,
-                width: 18,
-                height: 18,
-                borderRadius: '50%',
-                background: '#05070a',
-                border: `2px solid ${activeLegend.color}`,
-                color: activeLegend.color,
-                fontSize: 7,
-                fontWeight: 900,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                zIndex: 5,
-              }}
-            >
-              TB
-            </div>
-
-            {/* Stilisierter United-Spieler + Signature Celebration */}
-            <svg width="84" height="88" viewBox="0 0 84 88" className="utd-player-celeb">
-              {activeLegend.pose === 'zlatan' && <circle cx="42" cy="14" r="5" fill="#1e293b" />}
-              <circle cx="42" cy="24" r="10" fill="#d97706" />
-              {/* Lippen-Marker für Catch */}
-              <rect x="39" y="28" width="6" height="2.5" rx="1" fill="#fb7185" />
-              {/* Rotes United-Trikot */}
-              <path d="M24 38 Q42 33 60 38 L64 78 L20 78 Z" fill="#dc2626" />
-              <text x="42" y="61" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="900">{activeLegend.num}</text>
-              {/* Arme je nach Celebration */}
-              {activeLegend.pose === 'jlingz' && (
-                <>
-                  <path d="M25 42 L34 25 L41 26" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                  <path d="M59 42 L50 25 L43 26" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                </>
-              )}
-              {activeLegend.pose === 'dab' && (
-                <>
-                  <path d="M25 42 L48 22" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                  <path d="M59 42 L78 16" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                </>
-              )}
-              {activeLegend.pose === 'point' && (
-                <>
-                  <path d="M25 42 L18 62" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                  <path d="M59 42 L53 23" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                </>
-              )}
-              {(activeLegend.pose === 'zlatan' || activeLegend.pose === 'salute' || activeLegend.pose === 'cold') && (
-                <>
-                  <path d="M25 42 L10 24" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                  <path d="M59 42 L74 24" stroke="#d97706" strokeWidth="5" strokeLinecap="round" fill="none" />
-                </>
-              )}
+          <div style={{ position: 'relative', width: 120, height: 130, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+            <div className="utd-pouch-flight" style={{ position: 'absolute', top: 56, left: 48, width: 20, height: 20, borderRadius: '50%', background: '#05070a', border: `2px solid ${legend.color}`, color: legend.color, fontSize: 7, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10 }}>TB</div>
+            <svg width="116" height="126" viewBox="0 0 116 126" className={legend.id === 'pogba' ? 'utd-milly-rock' : 'utd-player-celeb'} style={{ filter: 'drop-shadow(0 6px 10px rgba(0,0,0,0.65))' }}>
+              <g stroke="#ffffff" strokeWidth="5" strokeLinejoin="round"><rect x="30" y="54" width="56" height="64" rx="14" /><circle cx="58" cy="34" r="18" /></g>
+              <rect x="30" y="54" width="56" height="64" rx="14" fill="#dc2626" />
+              <path d="M46 54 L58 64 L70 54" fill="#111827" />
+              <text x="58" y="88" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="900">{legend.num}</text>
+              {legend.id === 'zlatan' && <circle cx="58" cy="14" r="7" fill="#1e293b" stroke="#ffffff" strokeWidth="2" />}
+              <circle cx="58" cy="34" r="18" fill={legend.id === 'zlatan' ? '#eab308' : legend.id === 'lukaku' ? '#78350f' : '#92400e'} />
+              {legend.id === 'pogba' && (<><path d="M41 26 Q58 10 75 26" fill="#111827" /><path d="M49 17 Q58 11 67 17" stroke="#facc15" strokeWidth="4" strokeLinecap="round" fill="none" /></>)}
+              {legend.id === 'rashford' && <rect x="42" y="13" width="32" height="11" rx="5" fill="#111827" />}
+              {legend.id !== 'pogba' && legend.id !== 'rashford' && <path d="M41 26 Q58 13 75 26" fill="#111827" />}
+              <circle cx="51" cy="32" r="2" fill="#fff" /><circle cx="65" cy="32" r="2" fill="#fff" />
+              <rect x="54" y="40" width="8" height="3" rx="1.5" fill="#fb7185" />
+              {legend.id === 'pogba' && (<g className="utd-milly-arms"><path d="M30 62 L52 72 L68 66" stroke="#92400e" strokeWidth="8" strokeLinecap="round" fill="none" /><path d="M86 62 L64 82 L46 78" stroke="#92400e" strokeWidth="8" strokeLinecap="round" fill="none" /></g>)}
+              {legend.id === 'rashford' && (<g className="utd-arm-point"><path d="M30 62 L20 92" stroke="#92400e" strokeWidth="8" strokeLinecap="round" fill="none" /><path d="M86 62 L74 30" stroke="#92400e" strokeWidth="8" strokeLinecap="round" fill="none" /></g>)}
+              {legend.id === 'lingard' && (<g><path d="M30 62 L44 35 L55 36" stroke="#92400e" strokeWidth="8" strokeLinecap="round" fill="none" /><path d="M86 62 L72 35 L61 36" stroke="#92400e" strokeWidth="8" strokeLinecap="round" fill="none" /></g>)}
+              {(legend.id === 'zlatan' || legend.id === 'martial' || legend.id === 'lukaku') && (<g><path d="M30 62 L10 42" stroke={legend.id === 'zlatan' ? '#eab308' : '#78350f'} strokeWidth="8" strokeLinecap="round" fill="none" /><path d="M86 62 L106 42" stroke={legend.id === 'zlatan' ? '#eab308' : '#78350f'} strokeWidth="8" strokeLinecap="round" fill="none" /></g>)}
             </svg>
           </div>
         </div>
@@ -171,7 +127,7 @@ export function TunnelblickCard({ selectedDate }: Props) {
         <button type="button" className="primary-btn" onClick={addPouch} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '11px' }}>
           <Plus size={16} /> +1 {flavor} ({strength} mg)
         </button>
-        <button type="button" className="icon-btn" onClick={resetToday} title="Zurücksetzen" style={{ padding: '11px' }}>
+        <button type="button" className="icon-btn" onClick={() => { setCount(0); setCaffeineMg(0); localStorage.setItem(`nutrix_tb_count_${selectedDate}`, '0'); localStorage.setItem(`nutrix_tb_mg_${selectedDate}`, '0'); setLegend(null); }} style={{ padding: '11px' }}>
           <RotateCcw size={14} />
         </button>
       </div>

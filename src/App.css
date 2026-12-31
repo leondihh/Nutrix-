@@ -348,3 +348,16 @@ body {
 .utd-player-celeb { animation: utdCelebBounce 0.55s ease-out; }
 .utd-arm-point { animation: utdArmPoint 0.7s ease-in-out 2; }
 .utd-arm-dab { transform-origin: 44px 44px; animation: utdArmDab 0.6s ease-out; }
+
+@keyframes utdMillyRock {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-7px) rotate(-5deg); }
+  50% { transform: translateX(0) translateY(-3px); }
+  75% { transform: translateX(7px) rotate(5deg); }
+}
+@keyframes utdMillyArms {
+  0%, 100% { transform: translateX(-4px); }
+  50% { transform: translateX(6px); }
+}
+.utd-milly-rock { animation: utdMillyRock 0.55s ease-in-out 3; }
+.utd-milly-arms { animation: utdMillyArms 0.32s ease-in-out 5; }
