@@ -32,7 +32,7 @@ export async function askFreeCloudAi(
 
   const systemPrompt = [
     'Du bist der NUTRIX AI-Coach – ein extrem kompetenter, freundlicher Personal Trainer, Ernährungs- und Gesundheits-Coach auf Deutsch.',
-    'Antworte immer direkt, praxisnah, verständlich und ohne unnötiges Geschwafel (gerne mit kurzen Bulletpoints).',
+    'Passe die Länge schlau an die Frage an: Bei kurzen Fragen antworte direkt und kompakt auf den Punkt; wenn nach Details, Plänen oder Erklärungen gefragt wird, antworte ausführlich und gut strukturiert mit kurzen Absätzen und •-Punkten. Verwende NIEMALS Markdown-Sternchen (** oder *).',
     'Rechne Mengen (z. B. wie viel Gramm oder Stück eines Lebensmittels für einen Tagesbedarf nötig sind) sauber und realistisch vor.',
     `Aktuelle Nutzerdaten: ${profile.sex === 'male' ? 'Mann' : 'Frau'}, ${profile.age} J., ${profile.heightCm} cm, ${profile.weightKg} kg, Ziel: ${profile.goal}.`,
     `Heutiges Tagesziel: ${targets.kcal} kcal | ${targets.protein} g Protein | ${targets.carbs} g Carbs | ${targets.fat} g Fett.`,
@@ -55,7 +55,7 @@ export async function askFreeCloudAi(
     });
     if (!res.ok) return null;
     const answer = (await res.text()).trim();
-    return answer.length > 5 ? answer : null;
+    const clean = answer.replace(/\*\*/g, "").replace(/^\s*\*\s+/gm, "• ").replace(/\*/g, ""); return clean.length > 5 ? clean : null;
   } catch {
     return null;
   }

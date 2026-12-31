@@ -133,7 +133,7 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
         <button type="button" className="icon-btn" onClick={notify} style={{ borderColor: '#a3ff12', color: '#a3ff12', fontSize: 11 }}><Bell size={13} /> Alert</button>
       </header>
       {status && <p style={{ fontSize: 12, color: '#38bdf8', margin: '0 0 8px' }}>{status}</p>}
-      <article style={{ display: 'grid', gap: 8, maxHeight: 260, overflowY: 'auto', marginBottom: 10 }}>
+      <article style={{ display: 'grid', gap: 8, height: "54dvh", minHeight: 340, overflowY: 'auto', marginBottom: 10 }}>
         {messages.map((m, i) => (
           <p key={i} style={{ margin: 0, padding: 10, borderRadius: 14, fontSize: 13, whiteSpace: 'pre-line', background: m.role === 'coach' ? 'rgba(255,255,255,0.05)' : 'rgba(163,255,18,0.16)' }}>{m.text}</p>
         ))}
