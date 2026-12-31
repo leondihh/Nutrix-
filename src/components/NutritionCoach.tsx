@@ -1,3 +1,4 @@
+import { askFreeCloudAi } from "../utils/realAiClient";
 import { useEffect, useState } from 'react';
 import { Bell, Check, ImagePlus, Mic, Send, Sparkles } from 'lucide-react';
 import Tesseract from 'tesseract.js';
@@ -25,6 +26,7 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [alerts, setAlerts] = useState<DeficiencyAlert[]>([]);
   const [status, setStatus] = useState('');
 
@@ -63,19 +65,12 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
       }
     }
 
-    // 2. Direkte Mengen-Rechnung bei "Wie viel X muss ich essen für Y?"
-    if (/wie viel.*(selen|sele|seele|eisen|magnesium|zink|vitamin)/i.test(q)) {
-      let extra = '';
-      if (/banane/i.test(q) && /selen|sele|seele/i.test(q)) {
-        extra = 'Konkret zu Bananen: Bananen haben nur ca. 1 µg Selen pro 100 g – du müsstest ~60–70 Bananen (ca. 7 kg) essen!\nBesser: Schon 2 Paranüsse (10 g) oder 150 g Lachs/Thunfisch decken deinen gesamten Tagesbedarf.\n\n';
-      }
-      const reply = await generateSmartCoachReply(q, todayTotals, targets, profile, alerts);
-      setMessages((prev) => [...prev, { role: 'user', text: q }, { role: 'coach', text: extra + reply }]);
-      return;
-    }
-
-    const reply = await generateSmartCoachReply(q, todayTotals, targets, profile, alerts);
-    setMessages((prev) => [...prev, { role: 'user', text: q }, { role: 'coach', text: reply }]);
+    setMessages((prev) => [...prev, { role: "user", text: q }]);
+    setThinking(true);
+    const aiReply = await askFreeCloudAi(q, todayTotals, targets, profile, alerts, messages);
+    const finalReply = aiReply || await generateSmartCoachReply(q, todayTotals, targets, profile, alerts);
+    setThinking(false);
+    setMessages((prev) => [...prev, { role: "coach", text: finalReply }]);
   };
 
   const onImg = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -134,7 +129,7 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
   return (
     <section className="card fade-in">
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}><Sparkles size={15} color="#a3ff12" /> NUTRIX Coach v22</h2>
+        <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}><Sparkles size={15} color="#a3ff12" /> NUTRIX AI-Coach</h2>
         <button type="button" className="icon-btn" onClick={notify} style={{ borderColor: '#a3ff12', color: '#a3ff12', fontSize: 11 }}><Bell size={13} /> Alert</button>
       </header>
       {status && <p style={{ fontSize: 12, color: '#38bdf8', margin: '0 0 8px' }}>{status}</p>}
@@ -155,7 +150,7 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
       <form onSubmit={(e) => { e.preventDefault(); void ask(input); }} style={{ display: 'flex', gap: 6 }}>
         <label className="icon-btn" style={{ cursor: 'pointer', padding: '7px 9px' }}><ImagePlus size={16} /><input type="file" accept="image/*" multiple onChange={onImg} style={{ display: 'none' }} /></label>
         <button type="button" className="icon-btn" onClick={voice} style={{ color: listening ? '#f43f5e' : '#a3ff12', padding: '7px 9px' }}><Mic size={16} /></button>
-        <input className="input" placeholder={busy ? 'Lese Bilder...' : 'Frage zu Mikros, Dauer, Ausdauer...'} value={input} onChange={(e) => setInput(e.target.value)} />
+        <input className="input" placeholder={(busy || thinking) ? 'Coach denkt nach...' : 'Frage zu Mikros, Dauer, Ausdauer...'} value={input} onChange={(e) => setInput(e.target.value)} />
         <button type="submit" className="icon-btn" style={{ color: '#a3ff12', padding: '7px 9px' }}><Send size={16} /></button>
       </form>
     </section>
