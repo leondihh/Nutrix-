@@ -6,7 +6,7 @@ import type { FoodEntry, Nutrients } from '../types/nutrition';
 import { EMPTY_NUTRIENTS, getEntriesByDate, getSavedCustomProducts } from '../storage/db';
 import { shiftDate } from '../utils/dateUtils';
 import type { CalculatedTargets, UserProfile } from '../utils/profileCalc';
-import { analyzeSevenDayDeficiencies, generateSmartCoachReply, type DeficiencyAlert } from '../utils/nutritionCoach';
+import { analyzeSevenDayDeficiencies, type DeficiencyAlert } from '../utils/nutritionCoach';
 import { parseSmartPortion } from '../utils/portionParser';
 import { searchBaseFoods } from '../constants/baseFoods';
 
@@ -19,9 +19,13 @@ interface Props {
 }
 
 export function NutritionCoach({ selectedDate, todayTotals, targets, profile, onQuickLog }: Props) {
-  const [messages, setMessages] = useState<{ role: 'coach' | 'user'; text: string }[]>([
-    { role: 'coach', text: 'Frag mich alles zu Mikros (z. B. Selen, Eisen, Vitamin K), Rezept-Dauer, Ausdauer-Training oder lade Screenshots hoch!' },
-  ]);
+  const [messages, setMessages] = useState<{ role: "coach" | "user"; text: string }[]>(() => {
+    try {
+      const saved = localStorage.getItem("nutrix_chat_history");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [{ role: "coach", text: "Frag mich alles zu Mikros, Rezepten, Training oder lade Screenshots hoch!" }];
+  });
   const [pending, setPending] = useState<FoodEntry[]>([]);
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
@@ -68,9 +72,9 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
     setMessages((prev) => [...prev, { role: "user", text: q }]);
     setThinking(true);
     const aiReply = await askFreeCloudAi(q, todayTotals, targets, profile, alerts, messages);
-    const finalReply = aiReply || await generateSmartCoachReply(q, todayTotals, targets, profile, alerts);
+    const finalReply = aiReply;
     setThinking(false);
-    setMessages((prev) => [...prev, { role: "coach", text: finalReply }]);
+    setMessages((prev) => { const next = [...prev, { role: "coach" as const, text: finalReply }]; localStorage.setItem("nutrix_chat_history", JSON.stringify(next.slice(-30))); return next; });
   };
 
   const onImg = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,7 +134,8 @@ export function NutritionCoach({ selectedDate, todayTotals, targets, profile, on
     <section className="card fade-in">
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 6 }}><Sparkles size={15} color="#a3ff12" /> NUTRIX AI-Coach</h2>
-        <button type="button" className="icon-btn" onClick={notify} style={{ borderColor: '#a3ff12', color: '#a3ff12', fontSize: 11 }}><Bell size={13} /> Alert</button>
+        <button type="button" className="icon-btn" onClick={() => { const init = [{ role: "coach" as const, text: "Neuer Chat gestartet! Wie kann ich helfen?" }]; setMessages(init); localStorage.setItem("nutrix_chat_history", JSON.stringify(init)); }} style={{ fontSize: 11 }}>Reset</button>
+          <button type="button" className="icon-btn" onClick={notify} style={{ borderColor: '#a3ff12', color: '#a3ff12', fontSize: 11 }}><Bell size={13} /> Alert</button>
       </header>
       {status && <p style={{ fontSize: 12, color: '#38bdf8', margin: '0 0 8px' }}>{status}</p>}
       <article style={{ display: 'grid', gap: 8, height: "54dvh", minHeight: 340, overflowY: 'auto', marginBottom: 10 }}>

@@ -10,7 +10,7 @@ export async function askFreeCloudAi(
   profile: UserProfile,
   weeklyAlerts: DeficiencyAlert[],
   history: { role: 'coach' | 'user'; text: string }[]
-): Promise<string | null> {
+): Promise<string> {
   const remKcal = Math.max(0, targets.kcal - (todayTotals.caloriesKcal ?? 0));
   const remP = Math.max(0, Math.round(targets.protein - (todayTotals.proteinG ?? 0)));
   const remC = Math.max(0, Math.round(targets.carbs - (todayTotals.carbsG ?? 0)));
@@ -25,38 +25,44 @@ export async function askFreeCloudAi(
     .filter((x) => x.pct < 65)
     .sort((a, b) => a.pct - b.pct)
     .slice(0, 6)
-    .map((x) => `${x.label}: erst ${x.pct}% (noch ${x.rem} ${x.unit} offen)`)
+    .map((x) => `${x.label}: ${x.pct}% (noch ${x.rem} ${x.unit} offen)`)
     .join('; ');
 
   const weekSummary = weeklyAlerts.slice(0, 4).map((a) => `${a.label} (Ø ${a.avgPct}%)`).join(', ') || 'keine';
 
   const systemPrompt = [
-    'Du bist der NUTRIX AI-Coach – ein extrem kompetenter, freundlicher Personal Trainer, Ernährungs- und Gesundheits-Coach auf Deutsch.',
-    'Passe die Länge schlau an die Frage an: Bei kurzen Fragen antworte direkt und kompakt auf den Punkt; wenn nach Details, Plänen oder Erklärungen gefragt wird, antworte ausführlich und gut strukturiert mit kurzen Absätzen und •-Punkten. Verwende NIEMALS Markdown-Sternchen (** oder *).',
-    'Rechne Mengen (z. B. wie viel Gramm oder Stück eines Lebensmittels für einen Tagesbedarf nötig sind) sauber und realistisch vor.',
-    `Aktuelle Nutzerdaten: ${profile.sex === 'male' ? 'Mann' : 'Frau'}, ${profile.age} J., ${profile.heightCm} cm, ${profile.weightKg} kg, Ziel: ${profile.goal}.`,
-    `Heutiges Tagesziel: ${targets.kcal} kcal | ${targets.protein} g Protein | ${targets.carbs} g Carbs | ${targets.fat} g Fett.`,
-    `Heute noch offen: ${remKcal} kcal | ${remP} g Protein | ${remC} g Carbs | ${remF} g Fett.`,
-    `Offene Mikronährstoffe heute: ${lowMicrosToday || 'alle gut gedeckt'}.`,
+    'Du bist der NUTRIX AI-Coach (Personal Trainer, Ernährungs- & Gesundheits-Coach auf Deutsch).',
+    'Merke dir den gesamten bisherigen Chat-Verlauf und beziehe dich auf vorherige Fragen/Antworten.',
+    'Finde immer einen gesunden Mittelwert bei der Länge: klar strukturiert, direkt auf den Punkt (ca. 5–10 Zeilen; nur bei Plänen/Rezepten etwas länger, niemals endlos).',
+    'Verwende NIEMALS Sternchen (** oder *), sondern nur kurze Absätze und •-Punkte.',
+    `Nutzer: ${profile.sex === 'male' ? 'Mann' : 'Frau'}, ${profile.age} J., ${profile.heightCm} cm, ${profile.weightKg} kg, Ziel: ${profile.goal}.`,
+    `Tagesziel: ${targets.kcal} kcal | ${targets.protein} g Protein | ${targets.carbs} g Carbs | ${targets.fat} g Fett.`,
+    `Heute offen: ${remKcal} kcal | ${remP} g Protein | ${remC} g Carbs | ${remF} g Fett.`,
+    `Offene Mikros heute: ${lowMicrosToday || 'alle gut gedeckt'}.`,
     `7-Tage-Mängel: ${weekSummary}.`,
   ].join('\n');
 
   const chatMessages = [
     { role: 'system', content: systemPrompt },
-    ...history.slice(-6).map((m) => ({ role: m.role === 'coach' ? 'assistant' : 'user', content: m.text })),
+    ...history.slice(-12).map((m) => ({ role: m.role === 'coach' ? 'assistant' : 'user', content: m.text })),
     { role: 'user', content: userQuestion },
   ];
 
-  try {
-    const res = await fetch("https://text." + "pollinations.ai/", {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: chatMessages, model: 'openai', seed: 42 }),
-    });
-    if (!res.ok) return null;
-    const answer = (await res.text()).trim();
-    const clean = answer.replace(/\*\*/g, "").replace(/^\s*\*\s+/gm, "• ").replace(/\*/g, ""); return clean.length > 5 ? clean : null;
-  } catch {
-    return null;
+  const url = 'https://text.' + 'pollinations.ai/';
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: chatMessages, model: 'openai', max_tokens: 340, seed: Date.now() % 1000 }),
+      });
+      if (res.ok) {
+        const raw = (await res.text()).trim();
+        const clean = raw.replace(/\*\*/g, '').replace(/^\s*\*\s+/gm, '• ').replace(/\*/g, '').trim();
+        if (clean.length > 3) return clean;
+      }
+    } catch {}
   }
+
+  return 'Kurze Verbindungsstörung zur KI – bitte tippe noch einmal auf Senden!';
 }
